@@ -29,7 +29,7 @@ var SITES = [
   { ll: [30.870, 34.790], r: 'negev', years: 12, last: 2020 },
   { ll: [30.610, 34.800], r: 'negev', years: 5,  last: 2021 },
   { ll: [31.070, 34.650], r: 'negev', years: 4,  last: 2019 },
-  { ll: [29.880, 35.060], r: 'negev', years: 10, last: 2018 }
+  { ll: [29.900, 35.020], r: 'negev', years: 10, last: 2018 }
 ];
 
 // Routes to adopt: points in walking order (point 1 = start), mentor available in the area

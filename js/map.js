@@ -12,10 +12,21 @@
       attribution: osmAttr + ', SRTM | <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' })
   };
 
-  var map = L.map('map', { minZoom: 6, maxZoom: 18, zoomControl: true });
+  var map = L.map('map', { minZoom: 6, maxZoom: 18, zoomControl: true, maxBoundsViscosity: 1.0 });
   baseLayers['רחובות'].addTo(map);
   L.control.layers(baseLayers, null, { position: 'topright', collapsed: window.innerWidth < 600 }).addTo(map);
-  map.fitBounds([[29.45, 34.25], [33.35, 35.9]]);
+
+  // Hide everything outside the area shown (outline in js/boundary.js)
+  map.createPane('mask');
+  map.getPane('mask').style.zIndex = 350;
+  map.getPane('mask').style.pointerEvents = 'none';
+  var world = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+  L.polygon([world, BOUNDARY], { pane: 'mask', stroke: false, fillColor: '#E6E9E1', fillOpacity: 1, interactive: false }).addTo(map);
+  L.polygon(BOUNDARY, { pane: 'mask', fill: false, color: '#55615A', weight: 1.5, interactive: false }).addTo(map);
+  var area = L.latLngBounds(BOUNDARY);
+  map.fitBounds(area);
+  map.setMinZoom(map.getZoom());
+  map.setMaxBounds(area.pad(0.1));
 
   var overlay = L.layerGroup().addTo(map);
   var mode = location.hash === '#adopt' ? 'adopt' : 'pass';
