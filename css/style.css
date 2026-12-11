@@ -5,6 +5,10 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 
 .top{background:#fff;box-shadow:0 1px 0 #E2E6DD,0 4px 12px rgba(23,37,28,.06);padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;position:relative;z-index:1001}
 .top h1{margin:0;font-size:20px;font-weight:700;flex:1 1 auto}
+/* Title doubles as the link back to the landing page */
+.top h1 a.home{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:inherit;text-decoration:none;border-radius:8px}
+.top h1 a.home svg{width:20px;height:20px;fill:none;stroke:var(--green);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.top h1 a.home:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;font:500 15px Rubik,Arial,sans-serif;color:var(--muted);padding:8px 16px;border-radius:999px;min-height:40px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--green);color:#fff}

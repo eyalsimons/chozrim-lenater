@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>חוזרים לנטר – מפה (גרסת בדיקה)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.1/700.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+<header class="top">
+  <h1><a href="./" class="home" aria-label="חוזרים לנטר: חזרה לדף הבית"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>חוזרים לנטר</a></h1>
+  <div class="seg" role="group" aria-label="בחירת מסלול השתתפות">
+    <button type="button" id="m-pass" aria-pressed="true">עוברים ומנטרים</button>
+    <button type="button" id="m-adopt" aria-pressed="false">מאמצים מסלול</button>
+  </div>
+</header>
+<div class="beta">גרסת בדיקה · כל האתרים והמסלולים במפה הם לדוגמה בלבד</div>
+<main class="wrap">
+  <div id="map" dir="ltr" aria-label="מפת אתרי ניטור"></div>
+  <section id="sheet" class="sheet" hidden aria-live="polite">
+    <div class="grab" aria-hidden="true"></div>
+    <button type="button" class="close" id="close" aria-label="סגירה">×</button>
+    <div id="sheet-body"></div>
+  </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/boundary.js?v=2"></script>
+<script src="js/map.js?v=2"></script>
+</body>
+</html>
