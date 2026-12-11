@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<!-- Do not tell other sites (images, links) which page the visitor came from -->
+<meta name="referrer" content="no-referrer">
 <title>חוזרים לנטר (גרסת בדיקה)</title>
 <script>
   // Old map links at the site root (#pass / #adopt) now open map.html
@@ -13,31 +15,30 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.1/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.1/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/secular-one@5/400.css">
-<link rel="stylesheet" href="css/home.css?v=1">
+<link rel="stylesheet" href="css/home.css?v=2">
 </head>
 <body>
 <div class="beta">גרסת בדיקה · האתר בבנייה</div>
 
+<!-- Logos. Beta: loaded from the programme's and the university's sites; move into the repo before launch -->
+<div class="logos">
+  <div class="in logos-in">
+    <a class="lg lg-bms" href="https://www.gluecad-bio.com/hompage.asp?lng=hbr" target="_blank" rel="noopener">
+      <!-- The programme logo is the left part of the programme's banner image -->
+      <img src="https://www.gluecad-bio.com/images/newIsrael-BMSIL.jpg" alt="התוכנית הלאומית לניטור פרפרים (BMS-IL)">
+    </a>
+    <a class="lg lg-tau" href="https://www.tau.ac.il/" target="_blank" rel="noopener">
+      <img src="https://www.tau.ac.il/sites/default/files/TAU_Logo_2.png" alt="אוניברסיטת תל אביב" width="200" height="109">
+    </a>
+  </div>
+</div>
+
 <header class="hero">
   <div class="in">
-    <!-- Drawn butterfly (decoration only) -->
-    <svg class="bfly" viewBox="0 0 128 108" aria-hidden="true">
-      <path d="M6 96 C 20 84, 30 92, 42 80 S 58 70, 62 62" fill="none" stroke="#7FA88C" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/>
-      <g transform="translate(64 48) rotate(-14)">
-        <path d="M0 -2 C -18 -40, -52 -42, -50 -14 C -48 4, -22 8, 0 4 Z" fill="#E8772E"/>
-        <path d="M0 -2 C 18 -40, 52 -42, 50 -14 C 48 4, 22 8, 0 4 Z" fill="#E8772E"/>
-        <path d="M-50 -14 C -51 -30, -42 -38, -30 -36 C -38 -30, -44 -22, -46 -10 Z" fill="#2B2A26"/>
-        <path d="M50 -14 C 51 -30, 42 -38, 30 -36 C 38 -30, 44 -22, 46 -10 Z" fill="#2B2A26"/>
-        <circle cx="-40" cy="-28" r="2.6" fill="#FFFFFF"/>
-        <circle cx="40" cy="-28" r="2.6" fill="#FFFFFF"/>
-        <path d="M0 4 C -20 8, -36 20, -28 36 C -20 46, -6 30, 0 10 Z" fill="#D9651F"/>
-        <path d="M0 4 C 20 8, 36 20, 28 36 C 20 46, 6 30, 0 10 Z" fill="#D9651F"/>
-        <circle cx="-22" cy="26" r="2.2" fill="#2B2A26"/>
-        <circle cx="22" cy="26" r="2.2" fill="#2B2A26"/>
-        <ellipse cx="0" cy="6" rx="3" ry="17" fill="#1B1A17"/>
-        <path d="M-1 -10 Q -6 -24 -12 -28 M1 -10 Q 6 -24 12 -28" fill="none" stroke="#1B1A17" stroke-width="1.6" stroke-linecap="round"/>
-      </g>
-    </svg>
+    <figure class="hero-photo">
+      <img src="https://www.gluecad-bio.com/images/1.PNG" alt="זנב סנונית הוורדנים" width="225" height="150">
+      <figcaption>זנב סנונית הוורדנים</figcaption>
+    </figure>
     <div class="head-txt">
       <p class="kicker">התוכנית הלאומית לניטור פרפרים</p>
       <h1>חוזרים לנטר</h1>
@@ -51,7 +52,7 @@
   <!-- The three pathways -->
   <nav class="paths" aria-label="שלוש דרכים לחזור לנטר">
     <a class="card" href="map.html#pass">
-      <span class="ico i-pass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3"/></svg></span>
+      <img class="thumb" src="https://www.gluecad-bio.com/images/8.png" alt="" title="נמפית יערה" width="200" height="150">
       <span class="txt">
         <span class="t">עוברים ומנטרים</span>
         <span class="d">בלי התחייבות: כשנמצאים באזור, עוצרים באתר ניטור מהמפה ומנטרים.</span>
@@ -60,7 +61,7 @@
     </a>
 
     <a class="card" href="map.html#adopt">
-      <span class="ico i-adopt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg></span>
+      <img class="thumb" src="https://www.gluecad-bio.com/images/2.PNG" alt="" title="לבנין העוזרר" width="150" height="100">
       <span class="txt">
         <span class="t">מאמצים מסלול</span>
         <span class="d">מסלולי Pollard שמחכים למנטר, ואפשר לבקש חונך.</span>
@@ -70,7 +71,7 @@
 
     <!-- Step 4 will build the near-home page; until then the card is inactive -->
     <div class="card off" aria-disabled="true">
-      <span class="ico i-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span>
+      <img class="thumb" src="https://www.gluecad-bio.com/images/4.PNG" alt="" title="נחליל מקושט" width="200" height="150">
       <span class="txt">
         <span class="t">מנטרים ליד הבית <span class="soon">בקרוב</span></span>
         <span class="d">סופרים 15 דקות ליד הבית, מתי שנוח. בלי הרשמה.</span>
@@ -128,16 +129,20 @@
         </details>
       </li>
       <li>
-        <div class="row off">
+        <a class="row" href="https://www.gluecad-bio.com/hompage.asp?lng=hbr" target="_blank" rel="noopener">
           <span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></span>
-          <span class="rt"><span class="rn">אתר התוכנית <span class="soon">בקרוב</span></span></span>
-        </div>
+          <span class="rt"><span class="rn">אתר התוכנית</span><span class="rd">פורטל התצפיות של BMS-IL</span></span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
       </li>
     </ul>
   </section>
 
 </main>
 
-<footer class="in foot">BMS-IL · התוכנית הלאומית לניטור פרפרים</footer>
+<footer class="in foot">
+  <p>BMS-IL · התוכנית הלאומית לניטור פרפרים</p>
+  <p class="credit">צילומי הפרפרים: התוכנית הלאומית לניטור פרפרים (BMS-IL)</p>
+</footer>
 </body>
 </html>
