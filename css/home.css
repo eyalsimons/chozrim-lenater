@@ -16,8 +16,8 @@ body{margin:0;font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);bac
 .logos-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:8px;padding-bottom:8px}
 .lg{display:block;border-radius:6px}
 .lg:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-/* The programme logo sits at x 22–148, y 15–125 of its 1388×140 banner; shown at 44 px high */
-.lg-bms{position:relative;width:51px;height:44px;overflow:hidden}
+/* The programme logo sits at x 22–145, y 15–125 of its 1388×140 banner; shown at 44 px high */
+.lg-bms{position:relative;width:48px;height:44px;overflow:hidden}
 .lg-bms img{position:absolute;left:-8.7px;top:-5.95px;width:550.2px;height:auto;max-width:none}
 .lg-tau img{display:block;height:40px;width:auto}
 
@@ -88,7 +88,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-of
   .head-txt{padding-left:170px}
   .hero h1{font-size:48px;line-height:52px}
   .sub{max-width:none}
-  .lg-bms{width:58px;height:50px}
+  .lg-bms{width:55px;height:50px}
   .lg-bms img{left:-9.9px;top:-6.76px;width:625.2px}
   .lg-tau img{height:46px}
 }
