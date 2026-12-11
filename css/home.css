@@ -21,15 +21,14 @@ body{margin:0;font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);bac
 .lg-bms img{position:absolute;left:-8.7px;top:-5.95px;width:550.2px;height:auto;max-width:none}
 .lg-tau img{display:block;height:40px;width:auto}
 
-/* Header */
+/* Header: the photo sits on the left and fades into the green */
 .hero{background:var(--green);color:#fff}
 .hero .in{position:relative;padding-top:28px;padding-bottom:28px;overflow:hidden}
-.hero-photo{position:absolute;left:20px;top:28px;margin:0;width:104px;text-align:center}
-.hero-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.hero-photo figcaption{margin-top:6px;font-size:12px;line-height:16px;color:#CFE3C3}
-.head-txt{padding-left:118px}
+.hero-photo{position:absolute;top:0;bottom:0;left:0;width:52%;margin:0}
+.hero-photo img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(to right,#000 30%,transparent 100%);mask-image:linear-gradient(to right,#000 30%,transparent 100%)}
+.head-txt{position:relative;padding-left:120px}
 .kicker{margin:0;font-size:14px;line-height:20px;color:#CFE3C3}
-.hero h1{margin:6px 0 0;font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:40px;line-height:44px}
+.hero h1{margin:6px 0 0;font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:40px;line-height:44px;text-shadow:0 1px 14px rgba(0,0,0,.3)}
 .sub{margin:8px 0 0;font-size:16px;line-height:23px;color:#F1F5EE;max-width:300px}
 
 /* Pathway cards */
@@ -84,8 +83,10 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-of
 
 @media (min-width:600px){
   .hero .in{padding-top:36px;padding-bottom:36px}
-  .hero-photo{top:36px;width:150px}
-  .head-txt{padding-left:170px}
+  /* Wide screens: the photo fades in from both sides inside the content column */
+  .hero-photo{width:50%}
+  .hero-photo img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 25%,#000 45%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 25%,#000 45%,transparent 100%)}
+  .head-txt{padding-left:200px}
   .hero h1{font-size:48px;line-height:52px}
   .sub{max-width:none}
   .lg-bms{width:55px;height:50px}
