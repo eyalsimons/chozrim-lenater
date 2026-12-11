@@ -1,0 +1,49 @@
+// Sample data only. Not real BMS-IL sites or routes.
+// Real data will replace this file (no personal data ever goes here: the repository is public).
+var REGIONS = {
+  galil:     { name: 'גליל וגולן' },
+  carmel:    { name: 'כרמל ועמקים' },
+  sharon:    { name: 'שרון ומרכז' },
+  jerusalem: { name: 'ירושלים והרים' },
+  negev:     { name: 'נגב וערבה' }
+};
+
+// Pass-by sites: [lat, lon], region, years of data, last year monitored
+var SITES = [
+  { ll: [33.087, 35.605], r: 'galil', years: 9,  last: 2021 },
+  { ll: [33.003, 35.410], r: 'galil', years: 14, last: 2019 },
+  { ll: [32.905, 35.735], r: 'galil', years: 6,  last: 2022 },
+  { ll: [33.062, 35.245], r: 'galil', years: 11, last: 2018 },
+  { ll: [32.822, 35.495], r: 'galil', years: 4,  last: 2020 },
+  { ll: [32.735, 35.045], r: 'carmel', years: 12, last: 2021 },
+  { ll: [32.735, 35.165], r: 'carmel', years: 8,  last: 2019 },
+  { ll: [32.625, 35.360], r: 'carmel', years: 5,  last: 2022 },
+  { ll: [32.410, 34.880], r: 'sharon', years: 10, last: 2020 },
+  { ll: [32.270, 34.845], r: 'sharon', years: 7,  last: 2021 },
+  { ll: [31.955, 34.940], r: 'sharon', years: 13, last: 2018 },
+  { ll: [32.105, 34.930], r: 'sharon', years: 3,  last: 2022 },
+  { ll: [31.770, 35.135], r: 'jerusalem', years: 15, last: 2020 },
+  { ll: [31.700, 34.975], r: 'jerusalem', years: 6,  last: 2021 },
+  { ll: [31.800, 35.050], r: 'jerusalem', years: 9,  last: 2019 },
+  { ll: [31.380, 34.870], r: 'negev', years: 8,  last: 2022 },
+  { ll: [30.870, 34.790], r: 'negev', years: 12, last: 2020 },
+  { ll: [30.610, 34.800], r: 'negev', years: 5,  last: 2021 },
+  { ll: [31.070, 34.650], r: 'negev', years: 4,  last: 2019 },
+  { ll: [29.880, 35.060], r: 'negev', years: 10, last: 2018 }
+];
+
+// Routes to adopt: points in walking order (point 1 = start), mentor available in the area
+var ROUTES = [
+  { r: 'carmel', mentor: true, years: '2013–2022', pts: [
+    [32.5900, 35.0400], [32.5918, 35.0423], [32.5941, 35.0431], [32.5958, 35.0455],
+    [32.5979, 35.0462], [32.5992, 35.0488], [32.6011, 35.0497] ] },
+  { r: 'galil', mentor: false, years: '2015–2021', pts: [
+    [33.0100, 35.3950], [33.0115, 35.3972], [33.0133, 35.3981], [33.0150, 35.4004],
+    [33.0164, 35.4020], [33.0181, 35.4029] ] },
+  { r: 'jerusalem', mentor: true, years: '2012–2020', pts: [
+    [31.7700, 35.1200], [31.7712, 35.1224], [31.7728, 35.1236], [31.7741, 35.1260],
+    [31.7757, 35.1271], [31.7769, 35.1293], [31.7783, 35.1302] ] }
+];
+
+// Link to the existing 15-minute count app
+var COUNT_APP_URL = 'https://www.gluecad-bio.com/parparcount/parparcount.html';

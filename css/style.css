@@ -1,0 +1,48 @@
+:root{--green:#1F4D36;--orange:#C2561A;--orange-d:#9A4313;--ink:#17251C;--muted:#55615A;--bg:#E6E9E1;--line:#D5DBD0;--soft:#F3F5EF}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+.top{background:#fff;box-shadow:0 1px 0 #E2E6DD,0 4px 12px rgba(23,37,28,.06);padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;position:relative;z-index:1001}
+.top h1{margin:0;font-size:20px;font-weight:700;flex:1 1 auto}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;font:500 15px Rubik,Arial,sans-serif;color:var(--muted);padding:8px 16px;border-radius:999px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--green);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,.close:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.beta{background:#FCE7D8;color:var(--orange-d);font-size:13px;padding:6px 16px;text-align:center}
+
+.wrap{position:relative;flex:1;min-height:0}
+#map{position:absolute;inset:0;background:#dde3d6}
+.leaflet-container{font-family:Rubik,"Segoe UI",Arial,sans-serif}
+.leaflet-control-layers-expanded{direction:rtl;text-align:right;font-size:14px;padding:8px 10px}
+.leaflet-control-layers label{margin:4px 0}
+
+/* region bubble */
+.bub{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+.bub .n{flex:none;width:40px;height:40px;border-radius:50%;background:var(--orange);border:3px solid #fff;color:#fff;font:700 15px Rubik,Arial,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(23,37,28,.25)}
+.bub .l{font:500 13px Rubik,Arial,sans-serif;padding:4px 10px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 3px rgba(23,37,28,.12)}
+/* route labels */
+.sec{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--orange);color:var(--orange-d);font:700 12px Rubik,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.start{display:inline-block;background:var(--ink);color:#fff;font:500 12px Rubik,Arial,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap}
+
+/* bottom sheet / side card */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(23,37,28,.16);padding:10px 20px 20px;max-height:72%;overflow:auto}
+.sheet[hidden]{display:none}
+@media (min-width:760px){.sheet{left:auto;right:16px;bottom:16px;width:380px;border-radius:18px}}
+.grab{width:40px;height:4px;border-radius:2px;background:#D5D9D0;margin:0 auto 8px}
+.close{position:absolute;top:8px;left:10px;width:44px;height:44px;border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);border-radius:22px}
+.sheet h2{margin:6px 0 2px;font-size:21px;line-height:1.3;padding-left:40px}
+.meta{color:var(--muted);font-size:14px;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;background:#EEF3EC;color:var(--green)}
+.tag.m{background:#FCE7D8;color:var(--orange-d)}
+.imp{margin:10px 0 0;font-size:15px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.stats div{background:var(--soft);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font-size:18px;white-space:nowrap}
+.stats span{font-size:13px;color:var(--muted)}
+.lbl{font-size:13px;color:var(--muted);margin:12px 0 6px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font:500 15px Rubik,Arial,sans-serif;text-decoration:none;border:1.5px solid var(--green);color:var(--green);background:#fff;cursor:pointer;padding:0 12px;text-align:center}
+.btn.pri{background:var(--green);color:#fff;font-weight:700;margin-top:12px;width:100%}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
