@@ -40,6 +40,8 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tag{font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;background:#EEF3EC;color:var(--green)}
 .tag.m{background:#FCE7D8;color:var(--orange-d)}
+/* site description (pass-by card) */
+.desc{margin:10px 0 0;font-size:15px;line-height:1.5}
 .imp{margin:10px 0 0;font-size:15px;line-height:1.5}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0}
 .stats div{background:var(--soft);border-radius:12px;padding:8px 10px}

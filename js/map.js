@@ -49,12 +49,14 @@
     return m;
   }
 
+  // Pass-by site card: name, region, optional description, years of data with an invitation
   function showSite(i) {
     var s = SITES[i];
     body.innerHTML =
-      '<h2>אתר לדוגמה ' + (i + 1) + '</h2>' +
-      '<p class="meta">' + REGIONS[s.r].name + ' · ספירת 15 דקות</p>' +
-      '<p class="imp"><b>חשיבות האתר:</b> ' + s.years + ' שנות נתונים, נוטר לאחרונה ב-' + s.last + '</p>' +
+      '<h2>' + (s.name || 'אתר לדוגמה ' + (i + 1)) + '</h2>' +
+      '<p class="meta">' + REGIONS[s.r].name + '</p>' +
+      (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') +
+      '<p class="imp"><b>' + s.years + ' שנות נתונים</b> מחכות להמשך: ספירה אחת שלך מחדשת את הרצף.</p>' +
       '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
       '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
     open();
