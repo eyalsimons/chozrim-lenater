@@ -85,3 +85,8 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 .meta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .onmap{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:999px;padding:0 12px;min-height:36px;font:500 13px Rubik,Arial,sans-serif;cursor:pointer}
 .onmap svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* wide screens, pass-by mode: list beside the map */
+.split #map{right:380px}
+.split .list{left:auto;width:380px;border-left:1px solid var(--line);padding-bottom:24px}
+.split .sheet{right:396px}
+.row.sel{box-shadow:0 0 0 2px var(--orange)}

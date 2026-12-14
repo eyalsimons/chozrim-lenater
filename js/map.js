@@ -41,6 +41,9 @@
   var me = null;           // visitor's position for "קרוב אליי": used in the browser only, never sent or stored
   var nearOn = false;
   var listNote = '';
+  var sel = null;          // selected site: highlighted on the map and in the list
+  var wideMq = window.matchMedia('(min-width: 900px)');
+  function isSplit() { return mode === 'pass' && wideMq.matches; } // wide screens: list beside the map
 
   var ICON_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
   var ICON_MAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>';
@@ -68,21 +71,35 @@
     body.innerHTML =
       '<h2>' + siteName(i) + '</h2>' +
       '<div class="meta-row"><p class="meta">' + REGIONS[s.r].name + '</p>' +
-      (view === 'list' ? '<button type="button" class="onmap" id="onmap">' + ICON_MAP + 'הצגה במפה</button>' : '') + '</div>' +
+      (view === 'list' && !isSplit() ? '<button type="button" class="onmap" id="onmap">' + ICON_MAP + 'הצגה במפה</button>' : '') + '</div>' +
       (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') +
       '<p class="imp"><b>' + s.years + ' שנות נתונים</b> מחכות להמשך: ספירה אחת שלך מחדשת את הרצף.</p>' +
       '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
       '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
-    if (view === 'list') document.getElementById('onmap').onclick = function () { showOnMap(i); };
+    if (view === 'list' && !isSplit()) document.getElementById('onmap').onclick = function () { showOnMap(i); };
+    sel = i;
+    render();
+    if (isSplit()) {
+      renderList();
+      var row = listEl.querySelector('.row[data-i="' + i + '"]');
+      if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
     open();
+  }
+
+  // Fly to a site, keeping it clear of the card (card is at the bottom on phones, at the side in split view)
+  function flyToSite(i) {
+    var z = Math.max(13, map.getZoom());
+    var size = map.getSize();
+    var off = isSplit() ? [size.x * 0.15, 0] : [0, size.y * 0.2];
+    var p = map.project(SITES[i].ll, z).add(off);
+    map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
   }
 
   // From the list: switch to the map, fly to the site (kept above the card) and reopen its card
   function showOnMap(i) {
     setView('map');
-    var z = 13;
-    var p = map.project(SITES[i].ll, z).add([0, map.getSize().y * 0.2]);
-    map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
+    flyToSite(i);
     showSite(i);
   }
 
@@ -111,7 +128,11 @@
 
   // The floating map/list button hides while a card is open
   function open() { sheet.hidden = false; viewBtn.hidden = true; }
-  function close() { sheet.hidden = true; viewBtn.hidden = mode !== 'pass'; }
+  function close() {
+    sheet.hidden = true;
+    viewBtn.hidden = mode !== 'pass' || isSplit();
+    if (sel !== null) { sel = null; render(); if (isSplit()) renderList(); }
+  }
   document.getElementById('close').onclick = close;
 
   // ---- List view (pass-by sites) ----
@@ -125,7 +146,7 @@
 
   function rowHtml(i, km) {
     var s = SITES[i];
-    return '<button type="button" class="row" data-i="' + i + '"><span class="t"><b>' + siteName(i) + '</b>' +
+    return '<button type="button" class="row' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><span class="t"><b>' + siteName(i) + '</b>' +
       (km != null ? '<span class="r">' + REGIONS[s.r].name + '</span>' : '') +
       (s.desc ? '<span class="d">' + s.desc + '</span>' : '') +
       '<span class="y">' + s.years + ' שנות נתונים</span></span>' +
@@ -177,7 +198,7 @@
   listEl.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.classList.contains('row')) showSite(+t.dataset.i);
+    if (t.classList.contains('row')) { if (isSplit()) flyToSite(+t.dataset.i); showSite(+t.dataset.i); }
     else if (t.classList.contains('chip')) { listRegion = t.dataset.r; renderList(); listEl.scrollTop = 0; }
     else if (t.id === 'near') toggleNear();
   });
@@ -185,11 +206,23 @@
   function setView(v) {
     view = v;
     close();
-    listEl.hidden = v !== 'list';
-    if (v === 'list') { renderList(); listEl.scrollTop = 0; }
+    applyLayout();
+    if (v === 'list') listEl.scrollTop = 0;
     viewBtn.innerHTML = v === 'list' ? ICON_MAP + 'מפה' : ICON_LIST + 'רשימה';
-    document.getElementById('map').setAttribute('aria-hidden', v === 'list');
   }
+
+  // Phones: map or list (floating button). Wide screens in pass-by mode: list beside the map.
+  function applyLayout() {
+    var split = isSplit();
+    document.body.classList.toggle('split', split);
+    var showList = split || (mode === 'pass' && view === 'list');
+    listEl.hidden = !showList;
+    if (showList) renderList();
+    viewBtn.hidden = mode !== 'pass' || split || !sheet.hidden;
+    document.getElementById('map').setAttribute('aria-hidden', showList && !split);
+    map.invalidateSize();
+  }
+  wideMq.addEventListener('change', applyLayout);
   viewBtn.onclick = function () { setView(view === 'list' ? 'map' : 'list'); };
 
   // Items of the current mode, grouped by region
@@ -228,7 +261,8 @@
 
   function drawSites() {
     SITES.forEach(function (s, i) {
-      L.circleMarker(s.ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1F7A55', fillOpacity: 1 })
+      var on = i === sel; // selected site: larger and orange
+      L.circleMarker(s.ll, { radius: on ? 12 : 9, color: '#fff', weight: 3, fillColor: on ? '#C2561A' : '#1F7A55', fillOpacity: 1 })
         .on('click', function () { showSite(i); })
         .addTo(overlay);
     });
@@ -267,6 +301,7 @@
     if (location.hash !== '#' + m) history.replaceState(null, '', '#' + m);
     if (m !== 'pass' && view === 'list') setView('map');
     close();
+    applyLayout();
     render();
   }
 
