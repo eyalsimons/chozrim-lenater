@@ -54,9 +54,10 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font:500 15px Rubik,Arial,sans-serif;text-decoration:none;border:1.5px solid var(--green);color:var(--green);background:#fff;cursor:pointer;padding:0 12px;text-align:center}
 .btn.pri{background:var(--green);color:#fff;font-weight:700;margin-top:12px;width:100%}
+.btn.wide{width:100%;margin-top:10px}
 .note{font-size:14px;color:var(--muted);margin:8px 0 0}
 
-/* list view (pass-by sites) */
+/* list view (sites in pass-by mode, routes in adopt mode) */
 .list{position:absolute;inset:0;z-index:500;background:#F4F6F1;overflow:auto;padding:14px 14px 100px}
 .list[hidden]{display:none}
 .list-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
@@ -77,6 +78,10 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 .row .r{display:block;font-size:13px;color:var(--muted)}
 .row .d{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .row .y{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:500;color:var(--green);background:#EEF3EC;border-radius:999px;padding:2px 9px}
+.row .y + .y{margin-inline-start:6px}
+.row .y.m{color:var(--orange-d);background:#FCE7D8}
+.row .y.done{color:var(--muted);background:#E9ECE7}
+.row.adopted b{color:var(--muted)}
 .row .km{font-size:13px;color:var(--orange-d);font-weight:500;white-space:nowrap}
 .row .chev{color:#9AA49D;font-size:24px;line-height:1}
 .row:focus-visible,.chip:focus-visible,.near:focus-visible,.view-btn:focus-visible,.onmap:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
@@ -88,7 +93,7 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 .meta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .onmap{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:999px;padding:0 12px;min-height:36px;font:500 13px Rubik,Arial,sans-serif;cursor:pointer}
 .onmap svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* wide screens, pass-by mode: list beside the map */
+/* wide screens (both modes): list beside the map */
 .split #map{right:380px}
 .split .list{left:auto;width:380px;border-left:1px solid var(--line);padding-bottom:24px}
 .split .sheet{right:396px}
