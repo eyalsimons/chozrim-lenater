@@ -16,12 +16,12 @@
   baseLayers['רחובות'].addTo(map);
   L.control.layers(baseLayers, null, { position: 'topright', collapsed: window.innerWidth < 600 }).addTo(map);
 
-  // Hide everything outside the area shown (outline in js/boundary.js)
+  // Fade everything outside the area shown (outline in js/boundary.js): a light, semi-transparent veil
   map.createPane('mask');
   map.getPane('mask').style.zIndex = 350;
   map.getPane('mask').style.pointerEvents = 'none';
   var world = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
-  L.polygon([world, BOUNDARY], { pane: 'mask', stroke: false, fillColor: '#E6E9E1', fillOpacity: 1, interactive: false }).addTo(map);
+  L.polygon([world, BOUNDARY], { pane: 'mask', stroke: false, fillColor: '#F2F4EE', fillOpacity: 0.62, interactive: false }).addTo(map);
   L.polygon(BOUNDARY, { pane: 'mask', fill: false, color: '#55615A', weight: 1.5, interactive: false }).addTo(map);
   var area = L.latLngBounds(BOUNDARY);
   map.fitBounds(area);
