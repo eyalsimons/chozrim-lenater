@@ -50,6 +50,7 @@
   var ICON_LOC = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 
   function siteName(i) { return SITES[i].name || 'אתר לדוגמה ' + (i + 1); }
+  function routeName(i) { return ROUTES[i].name || 'מסלול לדוגמה ' + (i + 1); }
 
   function navLinks(ll) {
     var q = ll[0] + ',' + ll[1];
@@ -103,23 +104,34 @@
     showSite(i);
   }
 
+  // Adopt route card: tags, name, region, optional description, years of data with an invitation,
+  // sections and length, navigation to the start, adopt button. Adopted routes: label and a short line only.
   function showRoute(i) {
     var r = ROUTES[i];
     var km = routeLength(r.pts) / 1000;
-    var minutes = Math.round(km * 35 / 5) * 5;
-    body.innerHTML =
+    var html =
       '<div class="tags"><span class="tag">מסלול Pollard</span>' +
-      (r.mentor ? '<span class="tag m">יש חונך זמין באזור</span>' : '') + '</div>' +
-      '<h2>מסלול לדוגמה ' + (i + 1) + '</h2>' +
-      '<p class="meta">' + REGIONS[r.r].name + ' · נוטר בשנים ' + r.years + '</p>' +
+      (r.adopted ? '<span class="tag done">מסלול אומץ</span>'
+        : (r.mentor ? '<span class="tag m">אפשר לבקש חונך באתר זה</span>' : '')) + '</div>' +
+      '<h2>' + routeName(i) + '</h2>' +
+      '<p class="meta">' + REGIONS[r.r].name + '</p>' +
+      (r.desc ? '<p class="desc">' + r.desc + '</p>' : '');
+    if (r.adopted) {
+      html += '<p class="imp"><b>' + r.years + ' שנות נתונים</b>, והמסלול כבר אומץ להמשך הניטור. אפשר לבחור מסלול אחר במפה.</p>';
+      body.innerHTML = html;
+      open();
+      return;
+    }
+    html +=
+      '<p class="imp"><b>' + r.years + ' שנות נתונים</b> מחכות להמשך: עונה אחת שלך מחדשת את הרצף.</p>' +
       '<div class="stats">' +
         '<div><b>' + (r.pts.length - 1) + '</b><span>קטעים</span></div>' +
         '<div><b>' + km.toFixed(1) + ' ק״מ</b><span>אורך</span></div>' +
-        '<div><b>' + minutes + ' דק׳</b><span>הליכה</span></div>' +
       '</div>' +
       '<p class="lbl">ניווט לנקודת ההתחלה</p>' + navLinks(r.pts[0]) +
       '<button type="button" class="btn pri" id="adopt-btn">אני רוצה לאמץ את המסלול</button>' +
       '<p class="note" id="adopt-note" hidden>כאן ייפתח טופס הבקשה (Google Form).</p>';
+    body.innerHTML = html;
     document.getElementById('adopt-btn').onclick = function () {
       document.getElementById('adopt-note').hidden = false;
     };
@@ -268,22 +280,24 @@
     });
   }
 
+  // Routes: orange when open for adoption, grey when already adopted
   function drawRoutes() {
     ROUTES.forEach(function (r, i) {
+      var col = r.adopted ? '#9AA49D' : '#C2561A';
       var click = function () { showRoute(i); };
       L.polyline(r.pts, { color: '#fff', weight: 10, opacity: 1 }).addTo(overlay).on('click', click);
-      L.polyline(r.pts, { color: '#C2561A', weight: 5, opacity: 1 }).addTo(overlay).on('click', click);
+      L.polyline(r.pts, { color: col, weight: 5, opacity: 1 }).addTo(overlay).on('click', click);
       if (map.getZoom() >= 14) {
         for (var k = 1; k < r.pts.length; k++) {
           var mid = [(r.pts[k - 1][0] + r.pts[k][0]) / 2, (r.pts[k - 1][1] + r.pts[k][1]) / 2];
           L.marker(mid, { icon: L.divIcon({ className: '', iconSize: [24, 24], iconAnchor: [12, 12],
-            html: '<div class="sec">' + k + '</div>' }) }).on('click', click).addTo(overlay);
+            html: '<div class="sec' + (r.adopted ? ' done' : '') + '">' + k + '</div>' }) }).on('click', click).addTo(overlay);
         }
       }
-      L.circleMarker(r.pts[0], { radius: 8, color: '#fff', weight: 3, fillColor: '#C2561A', fillOpacity: 1 })
+      L.circleMarker(r.pts[0], { radius: 8, color: '#fff', weight: 3, fillColor: col, fillOpacity: 1 })
         .on('click', click).addTo(overlay);
       L.marker(r.pts[0], { icon: L.divIcon({ className: '', iconSize: null, iconAnchor: [-14, 11],
-        html: '<span class="start">התחלה</span>' }) }).on('click', click).addTo(overlay);
+        html: '<span class="start' + (r.adopted ? ' done' : '') + '">' + (r.adopted ? 'אומץ' : 'התחלה') + '</span>' }) }).on('click', click).addTo(overlay);
     });
   }
 

@@ -41,15 +41,25 @@ var SITES = [
   { ll: [29.900, 35.020], r: 'negev', years: 10, last: 2018, desc: D_NEGEV }
 ];
 
-// Routes to adopt: points in walking order (point 1 = start), mentor available in the area
+// Sample route descriptions (real ones will be written by Eyal or Guy)
+var R_CARMEL = 'מסלול בבתה ובחורש פתוח, רובו על שביל עפר.';
+var R_GALIL = 'מסלול לאורך ערוץ נחל ובשולי מטעים.';
+var R_JERUSALEM = 'מסלול בין טרסות ובוסתנים נטושים.';
+
+// Routes to adopt: region, years of data, last year monitored (not shown on the card),
+// short description (optional), mentor can be requested in the area, points in walking order
+// (point 1 = start; each pair of consecutive points = one section).
+// Optional `name`: display name (from Israel); without it the card shows "מסלול לדוגמה" and a number.
+// `adopted: true`: route shown in grey with "מסלול אומץ" and no adopt button
+// (from step 5 this status will come from the shared sheet of adoption requests).
 var ROUTES = [
-  { r: 'carmel', mentor: true, years: '2013–2022', pts: [
+  { r: 'carmel', mentor: true, years: 10, last: 2022, desc: R_CARMEL, pts: [
     [32.5900, 35.0400], [32.5918, 35.0423], [32.5941, 35.0431], [32.5958, 35.0455],
     [32.5979, 35.0462], [32.5992, 35.0488], [32.6011, 35.0497] ] },
-  { r: 'galil', mentor: false, years: '2015–2021', pts: [
+  { r: 'galil', mentor: false, years: 7, last: 2021, desc: R_GALIL, adopted: true, pts: [
     [33.0100, 35.3950], [33.0115, 35.3972], [33.0133, 35.3981], [33.0150, 35.4004],
     [33.0164, 35.4020], [33.0181, 35.4029] ] },
-  { r: 'jerusalem', mentor: true, years: '2012–2020', pts: [
+  { r: 'jerusalem', mentor: true, years: 9, last: 2020, desc: R_JERUSALEM, pts: [
     [31.7700, 35.1200], [31.7712, 35.1224], [31.7728, 35.1236], [31.7741, 35.1260],
     [31.7757, 35.1271], [31.7769, 35.1293], [31.7783, 35.1302] ] }
 ];
