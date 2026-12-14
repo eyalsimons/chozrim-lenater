@@ -102,11 +102,13 @@
       '<p class="imp"><b>' + s.years + ' שנות נתונים</b> מחכות להמשך: ספירה אחת שלך מחדשת את הרצף.</p>' +
       '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
       '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
+    sheet.classList.remove('adopted');
     afterCard(i);
   }
 
   // Adopt route card. Open route: tags, name, region, description, years with an invitation, sections and
-  // length, navigation to the start, adopt button. Adopted route: share it, or pick another route.
+  // length, navigation to the start, adopt button. Adopted route (grey card): share it (with a small info
+  // button that explains sharing), or pick another route.
   function showRoute(i) {
     var r = ROUTES[i];
     var km = routeLength(r.pts) / 1000;
@@ -117,7 +119,7 @@
     var note = '<p class="note" id="form-note" hidden>כאן ייפתח טופס הבקשה (Google Form).</p>';
     var html =
       '<div class="tags"><span class="tag">מסלול Pollard</span>' +
-      (r.adopted ? '<span class="tag done">מסלול אומץ</span>'
+      (r.adopted ? '<span class="tag done">✓ מסלול אומץ</span>'
         : (r.mentor ? '<span class="tag m">אפשר לבקש חונך במסלול זה</span>' : '')) + '</div>' +
       '<h2>' + routeName(i) + '</h2>' +
       '<div class="meta-row"><p class="meta">' + REGIONS[r.r].name + '</p>' + onMapBtn() + '</div>' +
@@ -126,7 +128,14 @@
       html +=
         '<p class="imp"><b>' + r.years + ' שנות נתונים</b>, והמסלול כבר אומץ להמשך הניטור. אפשר להצטרף ולחלוק אותו, או לבחור מסלול אחר.</p>' +
         tiles +
-        '<button type="button" class="btn pri" id="form-btn">אני רוצה לחלוק את המסלול</button>' + note +
+        '<div class="share">' +
+          '<button type="button" class="btn pri" id="form-btn">אני רוצה לחלוק את המסלול</button>' +
+          '<button type="button" class="info-btn" id="info-btn" aria-label="מה זה לחלוק מסלול?" aria-expanded="false" aria-controls="share-info">i</button>' +
+        '</div>' +
+        '<div class="info-pop" id="share-info" hidden><b>מה זה לחלוק מסלול? 🦋</b>' +
+          'מצטרפים למי שכבר אימץ את המסלול ומתחלקים בספירות לאורך העונה. אנחנו נתאם ביניכם. ' +
+          'יותר עיניים על המסלול, פחות שבועות שמתפספסים, ומישהו לשמוח איתו על כל פרפר.</div>' +
+        note +
         '<button type="button" class="btn wide" id="other-btn">לבחור מסלול אחר</button>';
     } else {
       html +=
@@ -136,11 +145,20 @@
         '<button type="button" class="btn pri" id="form-btn">אני רוצה לאמץ את המסלול</button>' + note;
     }
     body.innerHTML = html;
+    sheet.classList.toggle('adopted', !!r.adopted);
     // Until the request form exists (step 5), both buttons only show the note
     document.getElementById('form-btn').onclick = function () {
       document.getElementById('form-note').hidden = false;
     };
-    if (r.adopted) document.getElementById('other-btn').onclick = function () { otherRoute(r.r); };
+    if (r.adopted) {
+      document.getElementById('other-btn').onclick = function () { otherRoute(r.r); };
+      var ib = document.getElementById('info-btn');
+      ib.onclick = function () {
+        var pop = document.getElementById('share-info');
+        pop.hidden = !pop.hidden;
+        ib.setAttribute('aria-expanded', !pop.hidden);
+      };
+    }
     afterCard(i);
   }
 
@@ -193,7 +211,7 @@
   function rowHtml(i, km) {
     var o = arr()[i];
     var badge = mode !== 'adopt' ? ''
-      : o.adopted ? '<span class="y done">מסלול אומץ</span>'
+      : o.adopted ? '<span class="y done">✓ מסלול אומץ</span>'
       : o.mentor ? '<span class="y m">אפשר לבקש חונך</span>' : '';
     return '<button type="button" class="row' + (i === sel ? ' sel' : '') + (o.adopted ? ' adopted' : '') + '" data-i="' + i + '"><span class="t"><b>' + nameOf(i) + '</b>' +
       (km != null ? '<span class="r">' + REGIONS[o.r].name + '</span>' : '') +
