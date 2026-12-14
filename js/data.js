@@ -42,15 +42,27 @@ var SITES = [
 ];
 
 // Sample route descriptions (real ones will be written by Eyal or Guy)
-var R_CARMEL = 'מסלול בבתה ובחורש פתוח, רובו על שביל עפר.';
 var R_GALIL = 'מסלול לאורך ערוץ נחל ובשולי מטעים.';
+var R_CARMEL = 'מסלול בבתה ובחורש פתוח, רובו על שביל עפר.';
+var R_SHARON = 'מסלול שטוח בין כורכר, חולות ושולי שדות.';
 var R_JERUSALEM = 'מסלול בין טרסות ובוסתנים נטושים.';
+var R_NEGEV = 'מסלול בערוץ נחל ובמדרונות סלעיים.';
+
+// Sample-only helper: a zigzag walk of n sections from a start point.
+// Real routes list their points one by one, in walking order, as in the first three routes below.
+function walk(lat, lon, n, dLat, dLon) {
+  var pts = [[lat, lon]];
+  for (var k = 1; k <= n; k++) {
+    pts.push([+(lat + k * dLat).toFixed(4), +(lon + k * dLon + (k % 2 ? 0.0008 : 0)).toFixed(4)]);
+  }
+  return pts;
+}
 
 // Routes to adopt: region, years of data, last year monitored (not shown on the card),
-// short description (optional), mentor can be requested in the area, points in walking order
+// short description (optional), mentor can be requested on this route, points in walking order
 // (point 1 = start; each pair of consecutive points = one section).
 // Optional `name`: display name (from Israel); without it the card shows "מסלול לדוגמה" and a number.
-// `adopted: true`: route shown in grey with "מסלול אומץ" and no adopt button
+// `adopted: true`: route shown in grey with "מסלול אומץ"; its card offers to share it or pick another route
 // (from step 5 this status will come from the shared sheet of adoption requests).
 var ROUTES = [
   { r: 'carmel', mentor: true, years: 10, last: 2022, desc: R_CARMEL, pts: [
@@ -61,7 +73,17 @@ var ROUTES = [
     [33.0164, 35.4020], [33.0181, 35.4029] ] },
   { r: 'jerusalem', mentor: true, years: 9, last: 2020, desc: R_JERUSALEM, pts: [
     [31.7700, 35.1200], [31.7712, 35.1224], [31.7728, 35.1236], [31.7741, 35.1260],
-    [31.7757, 35.1271], [31.7769, 35.1293], [31.7783, 35.1302] ] }
+    [31.7757, 35.1271], [31.7769, 35.1293], [31.7783, 35.1302] ] },
+  { r: 'galil', mentor: false, years: 12, last: 2019, desc: R_GALIL, pts: walk(32.9900, 35.5400, 6, 0.0016, 0.0014) },
+  { r: 'galil', mentor: true, years: 8, last: 2022, desc: R_GALIL, pts: walk(33.1500, 35.6200, 5, 0.0018, -0.0010) },
+  { r: 'galil', mentor: false, years: 5, last: 2021, desc: R_GALIL, adopted: true, pts: walk(32.9500, 35.7800, 7, -0.0015, 0.0012) },
+  { r: 'carmel', mentor: false, years: 13, last: 2018, desc: R_CARMEL, pts: walk(32.7000, 35.0000, 6, -0.0014, 0.0016) },
+  { r: 'carmel', mentor: true, years: 6, last: 2020, desc: R_CARMEL, pts: walk(32.6200, 35.3300, 5, 0.0016, 0.0016) },
+  { r: 'sharon', mentor: true, years: 9, last: 2021, desc: R_SHARON, pts: walk(32.3300, 34.8700, 8, 0.0017, 0.0006) },
+  { r: 'sharon', mentor: false, years: 4, last: 2022, desc: R_SHARON, pts: walk(31.9800, 34.9700, 5, -0.0012, 0.0017) },
+  { r: 'jerusalem', mentor: false, years: 11, last: 2019, desc: R_JERUSALEM, adopted: true, pts: walk(31.7300, 35.0500, 6, 0.0013, 0.0015) },
+  { r: 'negev', mentor: false, years: 7, last: 2021, desc: R_NEGEV, pts: walk(31.2500, 34.8000, 6, 0.0015, -0.0013) },
+  { r: 'negev', mentor: true, years: 10, last: 2020, desc: R_NEGEV, pts: walk(30.6200, 34.8200, 7, -0.0016, 0.0012) }
 ];
 
 // Link to the existing 15-minute count app

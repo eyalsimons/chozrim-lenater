@@ -36,14 +36,14 @@
   var body = document.getElementById('sheet-body');
   var listEl = document.getElementById('list');
   var viewBtn = document.getElementById('view-btn');
-  var view = 'map';        // 'map' or 'list' (the list exists for pass-by sites only, for now)
+  var view = 'map';        // 'map' or 'list' (phones); wide screens always show both
   var listRegion = 'all';  // region filter in the list
   var me = null;           // visitor's position for "קרוב אליי": used in the browser only, never sent or stored
   var nearOn = false;
   var listNote = '';
-  var sel = null;          // selected site: highlighted on the map and in the list
+  var sel = null;          // selected site or route: highlighted on the map and in the list
   var wideMq = window.matchMedia('(min-width: 900px)');
-  function isSplit() { return mode === 'pass' && wideMq.matches; } // wide screens: list beside the map
+  function isSplit() { return wideMq.matches; } // wide screens: list beside the map
 
   var ICON_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
   var ICON_MAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>';
@@ -51,6 +51,12 @@
 
   function siteName(i) { return SITES[i].name || 'אתר לדוגמה ' + (i + 1); }
   function routeName(i) { return ROUTES[i].name || 'מסלול לדוגמה ' + (i + 1); }
+
+  // Items of the current mode: pass-by sites or routes to adopt
+  function arr() { return mode === 'pass' ? SITES : ROUTES; }
+  function nameOf(i) { return mode === 'pass' ? siteName(i) : routeName(i); }
+  function llOf(i) { return mode === 'pass' ? SITES[i].ll : ROUTES[i].pts[0]; } // a route counts from its start
+  function showItem(i) { if (mode === 'pass') showSite(i); else showRoute(i); }
 
   function navLinks(ll) {
     var q = ll[0] + ',' + ll[1];
@@ -66,18 +72,16 @@
     return m;
   }
 
-  // Pass-by site card: name, region, optional description, years of data with an invitation
-  function showSite(i) {
-    var s = SITES[i];
-    body.innerHTML =
-      '<h2>' + siteName(i) + '</h2>' +
-      '<div class="meta-row"><p class="meta">' + REGIONS[s.r].name + '</p>' +
-      (view === 'list' && !isSplit() ? '<button type="button" class="onmap" id="onmap">' + ICON_MAP + 'הצגה במפה</button>' : '') + '</div>' +
-      (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') +
-      '<p class="imp"><b>' + s.years + ' שנות נתונים</b> מחכות להמשך: ספירה אחת שלך מחדשת את הרצף.</p>' +
-      '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
-      '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
-    if (view === 'list' && !isSplit()) document.getElementById('onmap').onclick = function () { showOnMap(i); };
+  // "הצגה במפה" button, only on a card opened from the list on a phone
+  function onMapBtn() {
+    return view === 'list' && !isSplit()
+      ? '<button type="button" class="onmap" id="onmap">' + ICON_MAP + 'הצגה במפה</button>' : '';
+  }
+
+  // After a card is filled: wire "הצגה במפה", mark the selection on the map and in the list, open the card
+  function afterCard(i) {
+    var b = document.getElementById('onmap');
+    if (b) b.onclick = function () { showOnMap(i); };
     sel = i;
     render();
     if (isSplit()) {
@@ -88,66 +92,96 @@
     open();
   }
 
-  // Fly to a site, keeping it clear of the card (card is at the bottom on phones, at the side in split view)
-  function flyToSite(i) {
-    var z = Math.max(13, map.getZoom());
-    var size = map.getSize();
-    var off = isSplit() ? [size.x * 0.15, 0] : [0, size.y * 0.2];
-    var p = map.project(SITES[i].ll, z).add(off);
-    map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
+  // Pass-by site card: name, region, optional description, years of data with an invitation
+  function showSite(i) {
+    var s = SITES[i];
+    body.innerHTML =
+      '<h2>' + siteName(i) + '</h2>' +
+      '<div class="meta-row"><p class="meta">' + REGIONS[s.r].name + '</p>' + onMapBtn() + '</div>' +
+      (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') +
+      '<p class="imp"><b>' + s.years + ' שנות נתונים</b> מחכות להמשך: ספירה אחת שלך מחדשת את הרצף.</p>' +
+      '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
+      '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
+    afterCard(i);
   }
 
-  // From the list: switch to the map, fly to the site (kept above the card) and reopen its card
-  function showOnMap(i) {
-    setView('map');
-    flyToSite(i);
-    showSite(i);
-  }
-
-  // Adopt route card: tags, name, region, optional description, years of data with an invitation,
-  // sections and length, navigation to the start, adopt button. Adopted routes: label and a short line only.
+  // Adopt route card. Open route: tags, name, region, description, years with an invitation, sections and
+  // length, navigation to the start, adopt button. Adopted route: share it, or pick another route.
   function showRoute(i) {
     var r = ROUTES[i];
     var km = routeLength(r.pts) / 1000;
+    var tiles = '<div class="stats">' +
+      '<div><b>' + (r.pts.length - 1) + '</b><span>קטעים</span></div>' +
+      '<div><b>' + km.toFixed(1) + ' ק״מ</b><span>אורך</span></div>' +
+      '</div>';
+    var note = '<p class="note" id="form-note" hidden>כאן ייפתח טופס הבקשה (Google Form).</p>';
     var html =
       '<div class="tags"><span class="tag">מסלול Pollard</span>' +
       (r.adopted ? '<span class="tag done">מסלול אומץ</span>'
-        : (r.mentor ? '<span class="tag m">אפשר לבקש חונך באתר זה</span>' : '')) + '</div>' +
+        : (r.mentor ? '<span class="tag m">אפשר לבקש חונך במסלול זה</span>' : '')) + '</div>' +
       '<h2>' + routeName(i) + '</h2>' +
-      '<p class="meta">' + REGIONS[r.r].name + '</p>' +
+      '<div class="meta-row"><p class="meta">' + REGIONS[r.r].name + '</p>' + onMapBtn() + '</div>' +
       (r.desc ? '<p class="desc">' + r.desc + '</p>' : '');
     if (r.adopted) {
-      html += '<p class="imp"><b>' + r.years + ' שנות נתונים</b>, והמסלול כבר אומץ להמשך הניטור. אפשר לבחור מסלול אחר במפה.</p>';
-      body.innerHTML = html;
-      open();
-      return;
+      html +=
+        '<p class="imp"><b>' + r.years + ' שנות נתונים</b>, והמסלול כבר אומץ להמשך הניטור. אפשר להצטרף ולחלוק אותו, או לבחור מסלול אחר.</p>' +
+        tiles +
+        '<button type="button" class="btn pri" id="form-btn">אני רוצה לחלוק את המסלול</button>' + note +
+        '<button type="button" class="btn wide" id="other-btn">לבחור מסלול אחר</button>';
+    } else {
+      html +=
+        '<p class="imp"><b>' + r.years + ' שנות נתונים</b> מחכות להמשך: עונה אחת שלך מחדשת את הרצף.</p>' +
+        tiles +
+        '<p class="lbl">ניווט לנקודת ההתחלה</p>' + navLinks(r.pts[0]) +
+        '<button type="button" class="btn pri" id="form-btn">אני רוצה לאמץ את המסלול</button>' + note;
     }
-    html +=
-      '<p class="imp"><b>' + r.years + ' שנות נתונים</b> מחכות להמשך: עונה אחת שלך מחדשת את הרצף.</p>' +
-      '<div class="stats">' +
-        '<div><b>' + (r.pts.length - 1) + '</b><span>קטעים</span></div>' +
-        '<div><b>' + km.toFixed(1) + ' ק״מ</b><span>אורך</span></div>' +
-      '</div>' +
-      '<p class="lbl">ניווט לנקודת ההתחלה</p>' + navLinks(r.pts[0]) +
-      '<button type="button" class="btn pri" id="adopt-btn">אני רוצה לאמץ את המסלול</button>' +
-      '<p class="note" id="adopt-note" hidden>כאן ייפתח טופס הבקשה (Google Form).</p>';
     body.innerHTML = html;
-    document.getElementById('adopt-btn').onclick = function () {
-      document.getElementById('adopt-note').hidden = false;
+    // Until the request form exists (step 5), both buttons only show the note
+    document.getElementById('form-btn').onclick = function () {
+      document.getElementById('form-note').hidden = false;
     };
-    open();
+    if (r.adopted) document.getElementById('other-btn').onclick = function () { otherRoute(r.r); };
+    afterCard(i);
+  }
+
+  // "לבחור מסלול אחר": close the card, go back to the map and show the routes of the same region
+  function otherRoute(key) {
+    if (view === 'list' && !isSplit()) setView('map'); else close();
+    focusRegion(key);
+  }
+
+  // Fly to a site or route, keeping it clear of the card (at the bottom on phones, at the side on wide screens)
+  function flyToItem(i) {
+    var target, z;
+    if (mode === 'pass') { target = SITES[i].ll; z = Math.max(13, map.getZoom()); }
+    else {
+      var b = L.latLngBounds(ROUTES[i].pts);
+      target = b.getCenter();
+      z = Math.min(16, map.getBoundsZoom(b.pad(0.6)));
+    }
+    var size = map.getSize();
+    var off = isSplit() ? [size.x * 0.15, 0] : [0, size.y * 0.2];
+    var p = map.project(target, z).add(off);
+    map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
+  }
+
+  // From the list: switch to the map, fly to the item (kept above the card) and reopen its card
+  function showOnMap(i) {
+    setView('map');
+    flyToItem(i);
+    showItem(i);
   }
 
   // The floating map/list button hides while a card is open
   function open() { sheet.hidden = false; viewBtn.hidden = true; }
   function close() {
     sheet.hidden = true;
-    viewBtn.hidden = mode !== 'pass' || isSplit();
+    viewBtn.hidden = isSplit();
     if (sel !== null) { sel = null; render(); if (isSplit()) renderList(); }
   }
   document.getElementById('close').onclick = close;
 
-  // ---- List view (pass-by sites) ----
+  // ---- List view (sites in pass-by mode, routes in adopt mode) ----
   function distKm(a, b) {
     var toR = Math.PI / 180, dLa = (b[0] - a[0]) * toR, dLo = (b[1] - a[1]) * toR;
     var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) +
@@ -157,19 +191,23 @@
   function fmtKm(km) { return (km < 10 ? km.toFixed(1) : Math.round(km)) + ' ק״מ'; }
 
   function rowHtml(i, km) {
-    var s = SITES[i];
-    return '<button type="button" class="row' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><span class="t"><b>' + siteName(i) + '</b>' +
-      (km != null ? '<span class="r">' + REGIONS[s.r].name + '</span>' : '') +
-      (s.desc ? '<span class="d">' + s.desc + '</span>' : '') +
-      '<span class="y">' + s.years + ' שנות נתונים</span></span>' +
+    var o = arr()[i];
+    var badge = mode !== 'adopt' ? ''
+      : o.adopted ? '<span class="y done">מסלול אומץ</span>'
+      : o.mentor ? '<span class="y m">אפשר לבקש חונך</span>' : '';
+    return '<button type="button" class="row' + (i === sel ? ' sel' : '') + (o.adopted ? ' adopted' : '') + '" data-i="' + i + '"><span class="t"><b>' + nameOf(i) + '</b>' +
+      (km != null ? '<span class="r">' + REGIONS[o.r].name + '</span>' : '') +
+      (o.desc ? '<span class="d">' + o.desc + '</span>' : '') +
+      '<span class="y">' + o.years + ' שנות נתונים</span>' + badge + '</span>' +
       (km != null ? '<span class="km">' + fmtKm(km) + '</span>' : '') +
       '<span class="chev" aria-hidden="true">‹</span></button>';
   }
 
   function renderList() {
-    var idx = SITES.map(function (s, i) { return i; })
-      .filter(function (i) { return listRegion === 'all' || SITES[i].r === listRegion; });
-    var html = '<div class="list-top"><span class="list-count">' + idx.length + ' אתרים</span>' +
+    var a = arr();
+    var idx = a.map(function (o, i) { return i; })
+      .filter(function (i) { return listRegion === 'all' || a[i].r === listRegion; });
+    var html = '<div class="list-top"><span class="list-count">' + idx.length + (mode === 'pass' ? ' אתרים' : ' מסלולים') + '</span>' +
       '<button type="button" class="near" id="near" aria-pressed="' + nearOn + '">' + ICON_LOC + 'קרוב אליי</button></div>' +
       '<div class="chips" role="group" aria-label="סינון לפי אזור">' +
       '<button type="button" class="chip" data-r="all" aria-pressed="' + (listRegion === 'all') + '">הכל</button>' +
@@ -178,14 +216,14 @@
       }).join('') + '</div>' +
       (listNote ? '<p class="list-note">' + listNote + '</p>' : '');
     if (nearOn && me) {
-      // Nearest first, region shown on each row
-      idx.map(function (i) { return { i: i, km: distKm(me, SITES[i].ll) }; })
-        .sort(function (a, b) { return a.km - b.km; })
+      // Nearest first (a route by its start point), region shown on each row
+      idx.map(function (i) { return { i: i, km: distKm(me, llOf(i)) }; })
+        .sort(function (x, y) { return x.km - y.km; })
         .forEach(function (o) { html += rowHtml(o.i, o.km); });
     } else {
       // Grouped by region (headers only when all regions are shown)
       Object.keys(REGIONS).forEach(function (k) {
-        var inReg = idx.filter(function (i) { return SITES[i].r === k; });
+        var inReg = idx.filter(function (i) { return a[i].r === k; });
         if (!inReg.length) return;
         if (listRegion === 'all') html += '<h3 class="reg-h">' + REGIONS[k].name + ' <span>· ' + inReg.length + '</span></h3>';
         inReg.forEach(function (i) { html += rowHtml(i, null); });
@@ -210,7 +248,7 @@
   listEl.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.classList.contains('row')) { if (isSplit()) flyToSite(+t.dataset.i); showSite(+t.dataset.i); }
+    if (t.classList.contains('row')) { if (isSplit()) flyToItem(+t.dataset.i); showItem(+t.dataset.i); }
     else if (t.classList.contains('chip')) { listRegion = t.dataset.r; renderList(); listEl.scrollTop = 0; }
     else if (t.id === 'near') toggleNear();
   });
@@ -223,14 +261,15 @@
     viewBtn.innerHTML = v === 'list' ? ICON_MAP + 'מפה' : ICON_LIST + 'רשימה';
   }
 
-  // Phones: map or list (floating button). Wide screens in pass-by mode: list beside the map.
+  // Phones: map or list (floating button). Wide screens: list beside the map.
   function applyLayout() {
     var split = isSplit();
     document.body.classList.toggle('split', split);
-    var showList = split || (mode === 'pass' && view === 'list');
+    var showList = split || view === 'list';
     listEl.hidden = !showList;
+    listEl.setAttribute('aria-label', mode === 'pass' ? 'רשימת אתרי ניטור' : 'רשימת מסלולים לאימוץ');
     if (showList) renderList();
-    viewBtn.hidden = mode !== 'pass' || split || !sheet.hidden;
+    viewBtn.hidden = split || !sheet.hidden;
     document.getElementById('map').setAttribute('aria-hidden', showList && !split);
     map.invalidateSize();
   }
@@ -280,13 +319,14 @@
     });
   }
 
-  // Routes: orange when open for adoption, grey when already adopted
+  // Routes: orange when open for adoption, grey when already adopted; the selected route is thicker
   function drawRoutes() {
     ROUTES.forEach(function (r, i) {
-      var col = r.adopted ? '#9AA49D' : '#C2561A';
+      var on = i === sel;
+      var col = r.adopted ? '#9AA49D' : (on ? '#9A4313' : '#C2561A');
       var click = function () { showRoute(i); };
-      L.polyline(r.pts, { color: '#fff', weight: 10, opacity: 1 }).addTo(overlay).on('click', click);
-      L.polyline(r.pts, { color: col, weight: 5, opacity: 1 }).addTo(overlay).on('click', click);
+      L.polyline(r.pts, { color: '#fff', weight: on ? 13 : 10, opacity: 1 }).addTo(overlay).on('click', click);
+      L.polyline(r.pts, { color: col, weight: on ? 8 : 5, opacity: 1 }).addTo(overlay).on('click', click);
       if (map.getZoom() >= 14) {
         for (var k = 1; k < r.pts.length; k++) {
           var mid = [(r.pts[k - 1][0] + r.pts[k][0]) / 2, (r.pts[k - 1][1] + r.pts[k][1]) / 2];
@@ -310,12 +350,14 @@
 
   function setMode(m) {
     mode = m;
+    sel = null;
+    listRegion = 'all';
     document.getElementById('m-pass').setAttribute('aria-pressed', m === 'pass');
     document.getElementById('m-adopt').setAttribute('aria-pressed', m === 'adopt');
     if (location.hash !== '#' + m) history.replaceState(null, '', '#' + m);
-    if (m !== 'pass' && view === 'list') setView('map');
     close();
     applyLayout();
+    listEl.scrollTop = 0;
     render();
   }
 
