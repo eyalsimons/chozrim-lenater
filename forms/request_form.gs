@@ -3,17 +3,19 @@
  * Google Apps Script, run once from script.google.com in the account that will own the forms.
  *
  * setup() creates:
- *   1. the route request form
- *   2. a private Sheet with the requests (personal data), with a status column
- *   3. a separate public Sheet with route code and status only, read by the map
- *   4. two triggers: an email for each new request, and an update of the public sheet when a status changes
- *   5. the mentor form, with its own tab in the same private Sheet (function setupMentors)
- * If setup() already ran with an earlier version of this file: replace the code and run setupMentors() only.
+ *   1. the route request form and the mentor form
+ *   2. one private Sheet (personal data) with three tabs: route requests, mentors, mentor assignments
+ *   3. a trigger: an email for each new response
+ * The map reads the status through doGet() (Deploy > New deployment > Web app; execute as: me; access: anyone).
+ * doGet() returns route codes only, never personal data, so no Sheet has to be public.
+ *
+ * update(): run once where an earlier version of setup() already ran (15 Dec 2026).
  *
  * This file is in a public repository: fill in the email addresses only in script.google.com, never here.
  */
 var EMAILS = ''; // who gets the email, separated by commas; empty = only the account that runs the script
 
+var ROUTE_FORM_TITLE = 'חוזרים לנטר: בקשה לאימוץ או לחלוקת מסלול';
 var T_ADOPT = 'לאמץ מסלול';
 var T_SHARE = 'לחלוק מסלול שכבר אומץ';
 var Q = {
@@ -41,6 +43,12 @@ var M = {
   reason: 'מה גרם לך להצטרף כחונך.ת?'
 };
 var AREAS = ['גליל וגולן', 'כרמל ועמקים', 'שרון ומרכז', 'ירושלים והרים', 'נגב וערבה']; // same names as REGIONS in js/data.js
+// Tab for assigning mentors to routes, filled in by hand
+var ASSIGN_TAB = 'שיוך חונכים';
+var A_CODE = 'קוד מסלול', A_OK = 'אישור החונך';
+var A_HEAD = [A_CODE, 'שם המסלול', 'שם החונך', A_OK, 'הערות'];
+var A_OPTIONS = ['ממתין', 'כן', 'לא'];
+var TOWN_HELP = 'כדי להציע לך מסלולים באזורך. תמיד נבקש את אישורך לפני שנשייך אליך מסלול.';
 var M_STATUSES = ['חדש', 'אושר', 'לא אושר', 'לא פעיל'];
 
 function setup() {
@@ -48,7 +56,7 @@ function setup() {
   if (props.getProperty('requests')) throw new Error('setup() already ran. To print the links again, run printLinks().');
 
   // 1. Form
-  var form = FormApp.create('חוזרים לנטר: בקשה לאימוץ או לחלוקת מסלול');
+  var form = FormApp.create(ROUTE_FORM_TITLE);
   form.setDescription('גרסת בדיקה\n\nממלאים כמה פרטים, ואנחנו ניצור קשר לתיאום.\n' +
     'הפרטים ישמשו את צוות התוכנית רק לתיאום הבקשה, ולא יפורסמו.');
   form.setConfirmationMessage('איזה כיף שחוזרים לנטר! 🦋 ניצור איתך קשר בקרוב לתיאום.');
@@ -74,25 +82,85 @@ function setup() {
   ss = SpreadsheetApp.openById(ss.getId());
   ss.getSheets().forEach(function (s) { if (s.getSheetId() !== sheet.getSheetId()) ss.deleteSheet(s); });
 
-  // 3. Public status sheet
-  var pub = SpreadsheetApp.create('חוזרים לנטר: סטטוס מסלולים (ציבורי, בלי פרטים אישיים)');
-  pub.getSheets()[0].getRange('A1:B1').setValues([['code', 'status']]);
-
   props.setProperties({
-    requests: ss.getId(), requestsTab: String(sheet.getSheetId()), status: pub.getId(), form: form.getId(),
+    requests: ss.getId(), requestsTab: String(sheet.getSheetId()), form: form.getId(),
     adopt: prefilled(form, type, route, T_ADOPT), share: prefilled(form, type, route, T_SHARE)
   });
 
-  // 4. Triggers
+  // 3. Trigger
   ScriptApp.newTrigger('onRequest').forSpreadsheet(ss).onFormSubmit().create();
-  ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
-
-  try {
-    DriveApp.getFileById(pub.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  } catch (e) {
-    console.log('PROBLEM: this account does not allow public sharing, so the map cannot read the status: ' + e.message);
-  }
+  addAssignTab(ss);
   setupMentors();
+}
+
+/** Tab "mentor assignments": one row per route; the sample routes are filled in for testing. */
+function addAssignTab(ss) {
+  if (ss.getSheetByName(ASSIGN_TAB)) return;
+  var sheet = ss.insertSheet(ASSIGN_TAB, ss.getSheets().length);
+  var rows = [];
+  for (var i = 1; i <= 13; i++) rows.push(['DEMO-' + i, 'מסלול לדוגמה ' + i, '', '', '']);
+  sheet.getRange(1, 1, 1, A_HEAD.length).setValues([A_HEAD]).setFontWeight('bold');
+  sheet.getRange(2, 1, 500, 1).setNumberFormat('@'); // text, so that a code such as 12-3 does not become a date
+  sheet.getRange(2, 1, rows.length, A_HEAD.length).setValues(rows);
+  sheet.getRange(2, A_HEAD.indexOf(A_OK) + 1, 500, 1)
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(A_OPTIONS, true).build());
+  sheet.setFrozenRows(1);
+  sheet.setRightToLeft(true);
+}
+
+/** Moves an earlier setup to one Sheet. Safe to run again. */
+function update() {
+  var props = PropertiesService.getScriptProperties();
+  var ss = SpreadsheetApp.openById(props.getProperty('requests'));
+  addAssignTab(ss);
+
+  // New help text under "town" in the mentor form
+  var form = FormApp.openByUrl(tabById(ss, props.getProperty('mentorsTab')).getFormUrl());
+  form.getItems().forEach(function (it) { if (it.getTitle() === M.town) it.setHelpText(TOWN_HELP); });
+
+  // The separate public status Sheet is no longer needed: stop updating it and move it to the trash
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'onStatusEdit') ScriptApp.deleteTrigger(t); });
+  var pub = props.getProperty('status');
+  if (pub) { DriveApp.getFileById(pub).setTrashed(true); props.deleteProperty('status'); }
+
+  // A form left over from an earlier attempt: mark it, do not delete it
+  var same = DriveApp.getFilesByName(ROUTE_FORM_TITLE), marked = 0;
+  while (same.hasNext()) {
+    var f = same.next();
+    if (f.getId() !== props.getProperty('form')) { f.setName('למחיקה - ' + ROUTE_FORM_TITLE); marked++; }
+  }
+  console.log('UPDATE OK. Old forms marked for deletion: ' + marked);
+}
+
+/** Read by the map: codes of adopted routes and of routes with a mentor. Nothing else leaves the Sheet. */
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify(routeStatus())).setMimeType(ContentService.MimeType.JSON);
+}
+
+function routeStatus() {
+  var props = PropertiesService.getScriptProperties();
+  var ss = SpreadsheetApp.openById(props.getProperty('requests'));
+  var adopted = {}, mentors = {};
+  function add(set, code) { // only a plain code: free text typed by a visitor is never made public
+    code = String(code).trim();
+    if (/^[\w.\-]{1,20}$/.test(code)) set[code] = true;
+  }
+  var sheet = tabById(ss, props.getProperty('requestsTab'));
+  var cType = col(sheet, Q.type) - 1, cRoute = col(sheet, Q.route) - 1, cStatus = col(sheet, COL_STATUS) - 1;
+  sheet.getDataRange().getValues().slice(1).forEach(function (r) {
+    var parts = String(r[cRoute]).split('|'); // "code | name", as filled in by the map
+    if (r[cType] === T_ADOPT && r[cStatus] === APPROVED && parts.length === 2) add(adopted, parts[0]);
+  });
+  var assign = ss.getSheetByName(ASSIGN_TAB);
+  if (assign) {
+    var cCode = col(assign, A_CODE) - 1, cOk = col(assign, A_OK) - 1;
+    assign.getDataRange().getValues().slice(1).forEach(function (r) { if (r[cOk] === 'כן') add(mentors, r[cCode]); });
+  }
+  return { adopted: Object.keys(adopted), mentors: Object.keys(mentors) };
+}
+
+function tabById(ss, id) {
+  return ss.getSheets().filter(function (s) { return String(s.getSheetId()) === id; })[0];
 }
 
 /** Mentor form, with its own tab in the private requests Sheet. Called by setup(). */
@@ -114,7 +182,7 @@ function setupMentors() {
   form.addTextItem().setTitle(M.name).setRequired(true);
   form.addTextItem().setTitle(M.phone).setRequired(true);
   addEmailItem(form, M.email);
-  form.addTextItem().setTitle(M.town).setRequired(true).setHelpText('רק כדי להתאים בין חונכים למנטרים. לא יוצג באתר.');
+  form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
   form.addCheckboxItem().setTitle(M.areas).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true).setChoiceValues(AREAS);
   form.addParagraphTextItem().setTitle(M.reason);
 
@@ -150,7 +218,6 @@ function printLinks() {
   var p = PropertiesService.getScriptProperties().getProperties();
   console.log('ADOPT_FORM_URL: ' + p.adopt);
   console.log('SHARE_FORM_URL: ' + p.share);
-  console.log('STATUS_SHEET_ID: ' + p.status);
   console.log('MENTOR_FORM_URL: ' + p.mentorUrl);
   console.log('Requests sheet (private, do not publish): ' + SpreadsheetApp.openById(p.requests).getUrl());
 }
@@ -198,32 +265,4 @@ function onRequest(e) {
   };
   if (val(fields.email)) mail.replyTo = val(fields.email);
   MailApp.sendEmail(mail);
-}
-
-/** Any edit in the requests sheet: rewrite the public status sheet (approved adoptions only). */
-function onStatusEdit() {
-  var p = PropertiesService.getScriptProperties();
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    var sheet = formTabs(SpreadsheetApp.openById(p.getProperty('requests'))).filter(function (s) {
-      return String(s.getSheetId()) === p.getProperty('requestsTab') || !p.getProperty('requestsTab');
-    })[0];
-    var cType = col(sheet, Q.type) - 1, cRoute = col(sheet, Q.route) - 1, cStatus = col(sheet, COL_STATUS) - 1;
-    var seen = {};
-    sheet.getDataRange().getValues().slice(1).forEach(function (r) {
-      var parts = String(r[cRoute]).split('|');
-      // Only "code | name" as filled by the map: free text typed by a visitor is never made public
-      if (r[cType] === T_ADOPT && r[cStatus] === APPROVED && parts.length === 2 && /^[\w.\-]{1,20}$/.test(parts[0].trim())) {
-        seen[parts[0].trim()] = true;
-      }
-    });
-    var rows = Object.keys(seen).map(function (c) { return [c, 'adopted']; });
-    var out = SpreadsheetApp.openById(p.getProperty('status')).getSheets()[0];
-    if (out.getLastRow() > 1) out.getRange(2, 1, out.getLastRow() - 1, 2).clearContent();
-    // Text format, so that a code such as 12-3 does not become a date
-    if (rows.length) out.getRange(2, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
-  } finally {
-    lock.releaseLock();
-  }
 }
