@@ -12,6 +12,8 @@ L.Map.addInitHook(function () {
   var compass = box.querySelector('.leaflet-control-rotate-toggle');
   compass.title = 'לחיצה: הצפון למעלה. גרירה לצדדים: סיבוב המפה';
   compass.setAttribute('aria-label', 'החזרת הצפון למעלה');
+  var arrow = compass.firstChild.style; // north half red instead of black
+  arrow.backgroundImage = arrow.backgroundImage.replace('%23333', '%23D32F2F');
   // Plugin fix: otherwise the first click after a right-button drag is ignored
   compass.addEventListener('pointerdown', function () { map.shiftKeyRotate._moved = false; });
 
