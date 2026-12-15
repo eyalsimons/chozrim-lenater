@@ -7,3 +7,9 @@
 .q-pop{margin-top:8px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #EBC3A6;color:#5E2A0B;font-size:15px;line-height:22px}
 .q-pop b{display:block;margin-bottom:4px}
 .q-pop[hidden]{display:none}
+/* Protocols in short: text list inside the "before going out" section */
+.prot ul{list-style:disc;padding-right:18px}
+.prot li{font-size:15px;line-height:22px;margin-top:6px}
+.prot p+ul{margin-top:4px}
+.prot ul+p{margin-top:14px}
+.prot .src{font-size:13px;color:var(--muted2)}
