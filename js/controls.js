@@ -17,6 +17,46 @@ L.Map.addInitHook(function () {
   // Plugin fix: otherwise the first click after a right-button drag is ignored
   compass.addEventListener('pointerdown', function () { map.shiftKeyRotate._moved = false; });
 
+  // "My location": a blue dot and zoom to it. The position stays in the browser and is never sent or stored
+  var here = L.layerGroup().addTo(map), msg = null;
+  function say(text) {
+    if (msg) msg.remove();
+    msg = L.DomUtil.create('div', 'loc-msg', box);
+    msg.dir = 'rtl';
+    msg.setAttribute('role', 'status');
+    msg.textContent = text;
+    var m = msg;
+    setTimeout(function () { m.remove(); }, 5000);
+  }
+  // Zoom at which the nearest site (or route start) is still on the screen, between 9 and 13
+  function nearZoom(ll) {
+    var items = location.hash === '#adopt' ? ROUTES.map(function (r) { return r.pts[0]; }) : SITES.map(function (s) { return s.ll; });
+    var d = Math.min.apply(null, items.map(function (q) { return ll.distanceTo(q); }));
+    return Math.max(9, Math.min(13, map.getBoundsZoom(ll.toBounds(d * 2.4))));
+  }
+  function locate() {
+    if (!navigator.geolocation) { say('הדפדפן לא תומך באיתור מיקום.'); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      var ll = L.latLng(p.coords.latitude, p.coords.longitude);
+      if (!L.latLngBounds(BOUNDARY).contains(ll)) { say('המיקום שלך מחוץ לאזור המפה.'); return; }
+      document.getElementById('close').click();
+      here.clearLayers();
+      L.circle(ll, { radius: p.coords.accuracy, stroke: false, fillColor: '#1A73E8', fillOpacity: 0.15, interactive: false }).addTo(here);
+      L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1, interactive: false }).addTo(here);
+      map.stop();
+      map.flyTo(ll, nearZoom(ll), { duration: 0.8 });
+    }, function (err) {
+      say(err.code === 1 ? 'כדי להציג את המיקום צריך לאשר גישה למיקום בדפדפן.' : 'לא הצלחנו לאתר את המיקום. אפשר לנסות שוב.');
+    }, { timeout: 10000, maximumAge: 60000 });
+  }
+  map.addControl(new (L.Control.extend({ options: { position: 'topleft' }, onAdd: function () {
+    var div = L.DomUtil.create('div', 'leaflet-bar loc-ctl');
+    div.innerHTML = '<a href="#" role="button" title="המיקום שלי" aria-label="המיקום שלי"><span></span></a>';
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.on(div.firstChild, 'click', function (e) { L.DomEvent.preventDefault(e); locate(); });
+    return div;
+  } }))());
+
   // "All of Israel": close the card, north up, zoom out to the whole area
   var home = new (L.Control.extend({ options: { position: 'topleft' }, onAdd: function () {
     var div = L.DomUtil.create('div', 'leaflet-bar');
@@ -42,6 +82,9 @@ L.Map.addInitHook(function () {
   // Round compass. "התחלה" appears only together with the section numbers (zoom 14 and closer); "אומץ" always
   var css = document.createElement('style');
   css.textContent = '.leaflet-control-rotate,.leaflet-control-rotate a{border-radius:50%!important}' +
+    '.loc-ctl,.loc-ctl a{border-radius:50%!important}.loc-ctl a{display:flex!important;align-items:center;justify-content:center}' +
+    '.loc-ctl span{width:12px;height:12px;border-radius:50%;background:#1A73E8;box-shadow:0 0 0 2px #fff,0 0 0 4px #1A73E8}' +
+    '.loc-msg{position:absolute;z-index:1000;top:12px;left:60px;right:60px;margin:0 auto;max-width:300px;padding:10px 14px;border-radius:12px;background:#17251C;color:#fff;font:500 15px/1.4 Rubik,Arial,sans-serif;text-align:center}' +
     '.far .start:not(.done){display:none}';
   document.head.appendChild(css);
   function far() { box.classList.toggle('far', map.getZoom() < 14); }
