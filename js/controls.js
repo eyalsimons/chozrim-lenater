@@ -1,19 +1,42 @@
 // Map side buttons (both modes) and rotation. Loaded after leaflet-rotate and before map.js.
-L.Map.mergeOptions({ rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: false, visualizePitch: false } });
+L.Map.mergeOptions({ rotate: true, touchRotate: false, rotateControl: { closeOnZeroBearing: false, visualizePitch: false } });
 
 L.Map.addInitHook(function () {
   var map = this, box = map.getContainer();
 
-  // Rotation only: the plugin can also tilt the map, which we do not use
-  var setBoth = map._setPitchAndBearing;
-  map._setPitchAndBearing = function (pitch, bearing) { return setBoth.call(map, 0, bearing); };
+  // Rotation only: the plugin can also tilt the map, which we do not use. While locked, north always stays up
+  var locked = true, setBoth = map._setPitchAndBearing;
+  map._setPitchAndBearing = function (pitch, bearing) { return setBoth.call(map, 0, locked ? 0 : bearing); };
 
-  // Compass: click = north up; drag sideways, two fingers or right-button drag = rotate
+  // Plugin fix: panes added later (the border veil in map.js) must also turn with the map
+  var addPane = map.createPane;
+  map.createPane = function (name, container) { return addPane.call(map, name, container || map._rotatePane); };
+
+  // Compass: locked to north at first. Click = unlock (then two fingers, dragging the compass or a right-button
+  // drag rotate the map); another click = north up and locked again
   var compass = box.querySelector('.leaflet-control-rotate-toggle');
-  compass.title = 'לחיצה: הצפון למעלה. גרירה לצדדים: סיבוב המפה';
-  compass.setAttribute('aria-label', 'החזרת הצפון למעלה');
   var arrow = compass.firstChild.style; // north half red instead of black
   arrow.backgroundImage = arrow.backgroundImage.replace('%23333', '%23D32F2F');
+  compass.insertAdjacentHTML('beforeend', '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#17251C" stroke-width="3"/><rect x="4" y="11" width="16" height="11" rx="2" fill="#17251C"/></svg>');
+  function setLock(on) {
+    if (on) map.setBearing(0);
+    locked = on;
+    map.touchRotate[on ? 'disable' : 'enable']();
+    compass.classList.toggle('free', !on);
+    compass.title = on ? 'המפה נעולה לצפון. לחיצה משחררת את הסיבוב' : 'לחיצה מיישרת את המפה לצפון ונועלת';
+    compass.setAttribute('aria-label', compass.title);
+  }
+  setLock(true);
+  // Runs before the plugin's own click handler, and replaces it
+  compass.parentNode.addEventListener('click', function (e) {
+    var dragged = map.rotateControl._moved;
+    map.rotateControl._moved = false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (dragged && !locked) return; // the end of a drag on the compass
+    setLock(!locked);
+    say(locked ? 'המפה נעולה לצפון.' : 'אפשר לסובב את המפה: בשתי אצבעות או בגרירת המצפן. לחיצה נוספת על המצפן מיישרת ונועלת.');
+  }, true);
   // Plugin fix: otherwise the first click after a right-button drag is ignored
   compass.addEventListener('pointerdown', function () { map.shiftKeyRotate._moved = false; });
 
@@ -67,7 +90,7 @@ L.Map.addInitHook(function () {
       L.DomEvent.preventDefault(e);
       document.getElementById('close').click();
       map.stop();
-      map.setBearing(0);
+      setLock(true);
       map.flyToBounds(L.latLngBounds(BOUNDARY), { duration: 0.8 });
     });
     return div;
@@ -82,6 +105,8 @@ L.Map.addInitHook(function () {
   // Round compass. "התחלה" appears only together with the section numbers (zoom 14 and closer); "אומץ" always
   var css = document.createElement('style');
   css.textContent = '.leaflet-control-rotate,.leaflet-control-rotate a{border-radius:50%!important}' +
+    '.leaflet-control-rotate a{position:relative}.leaflet-control-rotate a.free{box-shadow:0 0 0 3px #1A73E8}' +
+    '.leaflet-control-rotate .lock{position:absolute;right:-5px;bottom:-5px;width:13px;height:13px;padding:2px;box-sizing:content-box;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.5);pointer-events:none}.leaflet-control-rotate .free .lock{display:none}' +
     '.loc-ctl,.loc-ctl a{border-radius:50%!important}.loc-ctl a{display:flex!important;align-items:center;justify-content:center}' +
     '.loc-ctl span{width:12px;height:12px;border-radius:50%;background:#1A73E8;box-shadow:0 0 0 2px #fff,0 0 0 4px #1A73E8}' +
     '.loc-msg{position:absolute;z-index:1000;top:12px;left:60px;right:60px;margin:0 auto;max-width:300px;padding:10px 14px;border-radius:12px;background:#17251C;color:#fff;font:500 15px/1.4 Rubik,Arial,sans-serif;text-align:center}' +
