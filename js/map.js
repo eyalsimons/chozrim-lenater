@@ -90,16 +90,22 @@
       if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     open();
+    // Phones: a place tapped on the map must not stay hidden behind its card
+    if (view === 'map' && !isSplit() && map.getZoom() > BUBBLE_MAX_ZOOM) {
+      var top = map.getSize().y - sheet.offsetHeight - 12;
+      var pts = mode === 'pass' ? [SITES[i].ll] : ROUTES[i].pts;
+      if (pts.some(function (q) { return map.latLngToContainerPoint(q).y > top; })) flyToItem(i);
+    }
   }
 
-  // Pass-by site card: name, region, optional description, years of data with an invitation
+  // Pass-by site card: name, region, optional description, invitation (the years of data are not shown for sites)
   function showSite(i) {
     var s = SITES[i];
     body.innerHTML =
       '<h2>' + siteName(i) + '</h2>' +
       '<div class="meta-row"><p class="meta">' + REGIONS[s.r].name + '</p>' + onMapBtn() + '</div>' +
       (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') +
-      '<p class="imp"><b>' + s.years + ' שנות נתונים</b> מחכות להמשך: ספירה אחת שלך מחדשת את הרצף.</p>' +
+      '<p class="imp">האתר הזה נוטר בעבר. מה קורה בו היום? כל ספירה עוזרת לנו לגלות.</p>' +
       '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
       '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
     sheet.classList.remove('adopted');
@@ -171,14 +177,15 @@
   // Fly to a site or route, keeping it clear of the card (at the bottom on phones, at the side on wide screens)
   function flyToItem(i) {
     var target, z;
+    var size = map.getSize();
+    var covered = isSplit() || sheet.hidden ? 0 : sheet.offsetHeight; // phones: height hidden behind the open card
     if (mode === 'pass') { target = SITES[i].ll; z = Math.max(13, map.getZoom()); }
     else {
       var b = L.latLngBounds(ROUTES[i].pts);
       target = b.getCenter();
-      z = Math.min(16, map.getBoundsZoom(b.pad(0.6)));
+      z = Math.min(16, isSplit() ? map.getBoundsZoom(b.pad(0.6)) : map.getBoundsZoom(b, false, L.point(120, covered + 60)));
     }
-    var size = map.getSize();
-    var off = isSplit() ? [size.x * 0.15, 0] : [0, size.y * 0.2];
+    var off = isSplit() ? [size.x * 0.15, 0] : [0, covered / 2];
     var p = map.project(target, z).add(off);
     map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
   }
@@ -186,8 +193,8 @@
   // From the list: switch to the map, fly to the item (kept above the card) and reopen its card
   function showOnMap(i) {
     setView('map');
+    showItem(i); // first, so that the height of the card is known
     flyToItem(i);
-    showItem(i);
   }
 
   // The floating map/list button hides while a card is open
@@ -216,7 +223,7 @@
     return '<button type="button" class="row' + (i === sel ? ' sel' : '') + (o.adopted ? ' adopted' : '') + '" data-i="' + i + '"><span class="t"><b>' + nameOf(i) + '</b>' +
       (km != null ? '<span class="r">' + REGIONS[o.r].name + '</span>' : '') +
       (o.desc ? '<span class="d">' + o.desc + '</span>' : '') +
-      '<span class="y">' + o.years + ' שנות נתונים</span>' + badge + '</span>' +
+      (mode === 'adopt' ? '<span class="y">' + o.years + ' שנות נתונים</span>' : '') + badge + '</span>' +
       (km != null ? '<span class="km">' + fmtKm(km) + '</span>' : '') +
       '<span class="chev" aria-hidden="true">‹</span></button>';
   }
