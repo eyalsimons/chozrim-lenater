@@ -24,7 +24,10 @@ var STATUS_SHEET_ID = ''; // public sheet: route code and status only, no person
     if (!e.target.closest('#form-btn')) return;
     var share = document.getElementById('sheet').classList.contains('adopted');
     var url = share ? SHARE_FORM_URL : ADOPT_FORM_URL;
-    if (!url) return; // no form yet: map.js shows the note
+    if (!url) { // no form yet: map.js shows the note, with this text
+      document.getElementById('form-note').textContent = 'קישור יוסף בעתיד';
+      return;
+    }
     e.stopPropagation();
     var i = openRoute();
     var route = i < 0 ? '' : codeOf(i) + ' | ' + nameOf(i);
