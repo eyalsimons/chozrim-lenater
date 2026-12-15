@@ -1,0 +1,17 @@
+/* Header of map.html: green, with a butterfly photo that fades into the green (loaded last).
+   Each mode shows the photo of its card on the landing page (placeholders until our own photos arrive). */
+.top{background:var(--green);overflow:hidden;box-shadow:none}
+.top>*{position:relative}
+.top h1{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.top h1 a.home svg{stroke:#fff}
+.top::before{content:"";position:absolute;top:0;left:0;width:50%;height:78px;background:url(https://www.gluecad-bio.com/images/8.png) center/cover;-webkit-mask-image:linear-gradient(to right,#000 45%,transparent 100%);mask-image:linear-gradient(to right,#000 45%,transparent 100%)}
+.top:has(#m-adopt[aria-pressed="true"])::before{background-image:url(https://www.gluecad-bio.com/images/2.PNG)}
+/* Narrow screens: the title beside the photo, the switch in its own row below */
+@media (max-width:819px){
+  .top h1{flex:1 1 100%;min-height:62px;display:flex;align-items:center}
+}
+/* Wide screens: one row; the photo sits between the title and the switch */
+@media (min-width:820px){
+  .top{min-height:88px}
+  .top::before{left:auto;right:190px;width:230px;height:100%;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 25%,#000 70%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 25%,#000 70%,transparent 100%)}
+}
