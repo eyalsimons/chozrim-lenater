@@ -1,10 +1,10 @@
-// Request form (adopt or share a route) and the "adopted" status from the public status sheet.
+// Request form (adopt or share a route), and the status of the routes (adopted, has a mentor).
 // Loaded after data.js and controls.js, before map.js.
-// The three values below are printed by forms/request_form.gs (function setup).
+// The form links are printed by forms/request_form.gs (printLinks); STATUS_URL is its web app address.
 // While they are empty: the buttons show the note in map.js, and the status comes from data.js only.
 var ADOPT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe3gGtqbtUDq-zQBeN9LYoZEZl_nBEt93_c1uDwyJi4F8I-og/viewform?usp=pp_url&entry.583769028=%D7%9C%D7%90%D7%9E%D7%A5+%D7%9E%D7%A1%D7%9C%D7%95%D7%9C&entry.1296776347=ROUTE_HERE';
 var SHARE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe3gGtqbtUDq-zQBeN9LYoZEZl_nBEt93_c1uDwyJi4F8I-og/viewform?usp=pp_url&entry.583769028=%D7%9C%D7%97%D7%9C%D7%95%D7%A7+%D7%9E%D7%A1%D7%9C%D7%95%D7%9C+%D7%A9%D7%9B%D7%91%D7%A8+%D7%90%D7%95%D7%9E%D7%A5&entry.1296776347=ROUTE_HERE';
-var STATUS_SHEET_ID = '1Ft1gB7u2pE-D2kL74b2CyT1EPFd7QVhLTmWJSElaKuU'; // public sheet: route code and status only, no personal data
+var STATUS_URL = 'https://script.google.com/macros/s/AKfycbyy31POGitaw3fAniu4LQ93puUV35UBznPe3coa2sVZU8wYbdmxGJBemwVUC0i9KGpv/exec'; // returns route codes only, no personal data
 
 (function () {
   // Real routes have a `code` (from Israel); sample routes get DEMO-1, DEMO-2...
@@ -34,25 +34,22 @@ var STATUS_SHEET_ID = '1Ft1gB7u2pE-D2kL74b2CyT1EPFd7QVhLTmWJSElaKuU'; // public 
     window.open(url.replace('ROUTE_HERE', encodeURIComponent(route)), '_blank', 'noopener');
   }, true);
 
-  // Approved adoptions: mark the routes, then redraw the map and the list.
-  // If the sheet cannot be read, the map simply keeps the status in data.js.
-  if (!STATUS_SHEET_ID) return;
+  // Approved adoptions and assigned mentors: mark the routes, then redraw the map and the list (takes a few seconds).
+  // `adopted` and `mentor` in data.js still count (sample data). If the status cannot be read, only they are used.
+  if (!STATUS_URL) return;
   L.Map.addInitHook(function () {
     var map = this;
-    fetch('https://docs.google.com/spreadsheets/d/' + STATUS_SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1',
-      { credentials: 'omit', referrerPolicy: 'no-referrer' })
-      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
-      .then(function (csv) {
-        var adopted = {};
-        csv.split(/\r?\n/).forEach(function (line) {
-          var c = line.replace(/"/g, '').split(',');
-          if (c[1] && c[1].trim() === 'adopted') adopted[c[0].trim()] = true;
+    fetch(STATUS_URL, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+      .then(function (st) {
+        ROUTES.forEach(function (r, i) {
+          if (st.adopted.indexOf(codeOf(i)) >= 0) r.adopted = true;
+          if (st.mentors.indexOf(codeOf(i)) >= 0) r.mentor = true;
         });
-        ROUTES.forEach(function (r, i) { if (adopted[codeOf(i)]) r.adopted = true; });
         map.fire('zoomend'); // map.js redraws the routes on zoomend
         var chip = document.querySelector('#list .chip[aria-pressed="true"]');
         if (chip) chip.click(); // re-renders the list with the same filter
       })
-      .catch(function (err) { console.warn('Adoption status not loaded:', err); });
+      .catch(function (err) { console.warn('Route status not loaded:', err); });
   });
 })();
