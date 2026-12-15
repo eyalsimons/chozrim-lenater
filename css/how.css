@@ -1,0 +1,16 @@
+/* "?" explanations of the two map pathways (texts in js/how.js) */
+.how-q{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--green);color:var(--green);font:700 14px/20px Rubik,Arial,sans-serif;text-align:center}
+[aria-expanded="true"]>.how-q{background:var(--green);color:#fff}
+.how-pop{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #C9D6C5;color:#17251C;font-size:15px;line-height:22px}
+.how-pop b{display:block;margin-bottom:4px;color:var(--green)}
+.how-pop[hidden]{display:none}
+/* Landing page: the "?" is a strip of its own at the end of the card, so it is not tapped by mistake */
+.card-wrap{position:relative}
+.card-wrap .card{padding-left:58px}
+.how-btn{position:absolute;left:0;top:10px;bottom:10px;width:48px;padding:0;border:0;border-right:1px solid #E2E6DD;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.card-wrap+.how-pop{margin-top:-4px}
+/* Map page: a thin bar under the header; the explanation opens over the map */
+.how-bar{position:relative;z-index:1002;background:#fff;text-align:center;border-bottom:1px solid #E2E6DD}
+.how-open{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 16px;border:0;background:none;color:var(--green);font:500 15px/1.2 Rubik,Arial,sans-serif;cursor:pointer}
+.how-bar .how-pop{position:absolute;top:calc(100% + 8px);left:12px;right:12px;max-width:520px;margin:0 auto;text-align:right;box-shadow:0 6px 24px rgba(23,37,28,.22)}
+.how-btn:focus-visible,.how-open:focus-visible{outline:3px solid var(--orange);outline-offset:-3px;border-radius:8px}
