@@ -39,9 +39,10 @@ L.Map.addInitHook(function () {
     if (e.target.closest('.row')) map.setBearing(0);
   }, true);
 
-  // "התחלה" appears only together with the section numbers (zoom 14 and closer); "אומץ" always
+  // Round compass. "התחלה" appears only together with the section numbers (zoom 14 and closer); "אומץ" always
   var css = document.createElement('style');
-  css.textContent = '.far .start:not(.done){display:none}';
+  css.textContent = '.leaflet-control-rotate,.leaflet-control-rotate a{border-radius:50%!important}' +
+    '.far .start:not(.done){display:none}';
   document.head.appendChild(css);
   function far() { box.classList.toggle('far', map.getZoom() < 14); }
   map.on('zoomend viewreset', far);
