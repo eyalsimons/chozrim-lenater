@@ -2,9 +2,9 @@
 // Loaded after data.js and controls.js, before map.js.
 // The three values below are printed by forms/request_form.gs (function setup).
 // While they are empty: the buttons show the note in map.js, and the status comes from data.js only.
-var ADOPT_FORM_URL = '';
-var SHARE_FORM_URL = '';
-var STATUS_SHEET_ID = ''; // public sheet: route code and status only, no personal data
+var ADOPT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe3gGtqbtUDq-zQBeN9LYoZEZl_nBEt93_c1uDwyJi4F8I-og/viewform?usp=pp_url&entry.583769028=%D7%9C%D7%90%D7%9E%D7%A5+%D7%9E%D7%A1%D7%9C%D7%95%D7%9C&entry.1296776347=ROUTE_HERE';
+var SHARE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe3gGtqbtUDq-zQBeN9LYoZEZl_nBEt93_c1uDwyJi4F8I-og/viewform?usp=pp_url&entry.583769028=%D7%9C%D7%97%D7%9C%D7%95%D7%A7+%D7%9E%D7%A1%D7%9C%D7%95%D7%9C+%D7%A9%D7%9B%D7%91%D7%A8+%D7%90%D7%95%D7%9E%D7%A5&entry.1296776347=ROUTE_HERE';
+var STATUS_SHEET_ID = '1Ft1gB7u2pE-D2kL74b2CyT1EPFd7QVhLTmWJSElaKuU'; // public sheet: route code and status only, no personal data
 
 (function () {
   // Real routes have a `code` (from Israel); sample routes get DEMO-1, DEMO-2...
