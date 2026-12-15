@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.1/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/secular-one@5/400.css">
 <link rel="stylesheet" href="css/home.css?v=3">
+<link rel="stylesheet" href="css/mentor.css?v=1">
 </head>
 <body>
 <div class="beta">גרסת בדיקה · האתר בבנייה</div>
@@ -83,7 +84,11 @@
   <section class="mentor" aria-labelledby="mentor-h">
     <h2 id="mentor-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M15.5 14.8c3 0 6 1.5 6 4.7"/></svg>חונכות בשטח</h2>
     <p>מנטרים ותיקים מוזמנים לצאת לשטח יחד עם מי שחוזר לנטר.</p>
-    <a class="act" href="https://docs.google.com/forms/d/e/1FAIpQLSe_JTHF_rX1Y5WcUKQ01sS_BXhs0vXytAVZxg41bpOEmwmAYw/viewform" target="_blank" rel="noopener">להצטרפות כחונכים</a>
+    <div class="act-wrap">
+      <a class="act" href="https://docs.google.com/forms/d/e/1FAIpQLSe_JTHF_rX1Y5WcUKQ01sS_BXhs0vXytAVZxg41bpOEmwmAYw/viewform" target="_blank" rel="noopener">להצטרפות כחונכים</a>
+      <button type="button" class="q-btn" id="q-btn" aria-label="מה זה להיות חונכים?" aria-expanded="false" aria-controls="q-pop"><span aria-hidden="true">?</span></button>
+    </div>
+    <div class="q-pop" id="q-pop" hidden><b>מה זה להיות חונכים? 🦋</b>מקבלים כמה מסלולים בסביבתך שיהיו באחריותך, רק אחרי שאישרת אותם. כשמישהו ירצה לנטר או לאמץ אחד מהם, נחבר ביניכם ותתאמו מראש יציאה משותפת: פעם אחת או יותר, לפי מה שמתאים לשניכם.</div>
   </section>
 
   <!-- Before going out: links; items without a link yet show "בקרוב" -->
@@ -144,5 +149,13 @@
   <p>BMS-IL · התוכנית הלאומית לניטור פרפרים</p>
   <p class="credit">צילומי הפרפרים: התוכנית הלאומית לניטור פרפרים (BMS-IL)</p>
 </footer>
+<script>
+  // "?" on the mentor button: open and close the explanation
+  document.getElementById('q-btn').onclick = function () {
+    var pop = document.getElementById('q-pop');
+    pop.hidden = !pop.hidden;
+    this.setAttribute('aria-expanded', !pop.hidden);
+  };
+</script>
 </body>
 </html>
