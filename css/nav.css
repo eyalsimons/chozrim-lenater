@@ -1,0 +1,10 @@
+/* Switch between the three pathways, shared by map.html (after style.css) and near.html */
+.seg{display:flex;background:#EEF3EC;border-radius:999px;padding:3px}
+.seg button,.seg a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:999px;font:500 15px/1.2 Rubik,Arial,sans-serif;color:#4A564F;text-align:center;text-decoration:none}
+.seg [aria-current="page"]{background:var(--green);color:#fff}
+.seg a:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:999px}
+/* Phones: full width, smaller text, so that the three names fit in one row */
+@media (max-width:599px){
+  .seg{width:100%}
+  .seg button,.seg a{padding:8px 5px;font-size:13px}
+}

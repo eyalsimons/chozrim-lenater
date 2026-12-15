@@ -1,9 +1,17 @@
 /* Near-home page (near.html). Loaded after home.css, which holds the colours and shared styles. */
-.bar{background:#fff;border-bottom:1px solid var(--line)}
-.bar-in{display:flex;align-items:center;gap:8px;padding-top:8px;padding-bottom:8px}
-.bar h1{margin:0;font-size:20px;line-height:26px}
-.back{flex:none;width:44px;height:44px;margin-inline-start:-10px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+/* Title row: the butterfly photo sits on the left and fades into the green, as on the landing page */
+.bar{background:var(--green);color:#fff}
+.bar-in{position:relative;display:flex;align-items:center;gap:4px;min-height:96px;overflow:hidden}
+.bar h1{position:relative;margin:0;font-size:22px;line-height:28px;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.bar-photo{position:absolute;top:0;left:0;width:50%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(to right,#000 45%,transparent 100%);mask-image:linear-gradient(to right,#000 45%,transparent 100%)}
+.back{position:relative;flex:none;width:44px;height:44px;margin-inline-start:-12px;display:flex;align-items:center;justify-content:center;color:#fff}
 .back svg,.go svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.seg-row{padding-top:12px}
+@media (min-width:600px){
+  .bar-in{min-height:120px}
+  .bar h1{font-size:26px;line-height:32px}
+  .bar-photo{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 25%,#000 50%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 25%,#000 50%,transparent 100%)}
+}
 
 .near h2{margin:24px 0 12px;font-size:18px;line-height:24px}
 /* Numbered steps */
