@@ -9,25 +9,35 @@
  * The map reads the status through doGet() (Deploy > New deployment > Web app; execute as: me; access: anyone).
  * doGet() returns route codes only, never personal data, so no Sheet has to be public.
  *
- * update(): run once where an earlier version of setup() already ran (15 Dec 2026).
+ * update(): brings forms and a Sheet made by an earlier version up to date. Safe to run again.
+ *
+ * The route form does not ask whether the request is to adopt or to share: onRequest() writes it in the Sheet
+ * (share = the route already has an approved adoption). Someone who ticks "I want to be a mentor" gets the mentor
+ * questions in the same form, and is added to the mentors tab as if they had filled in the mentor form.
  *
  * This file is in a public repository: fill in the email addresses only in script.google.com, never here.
  */
-var EMAILS = ''; // who gets the email, separated by commas; empty = only the account that runs the script
+// Who gets the email, separated by commas. update() remembers the addresses, so after that it can stay empty.
+// Never filled in: only the account that runs the script
+var EMAILS = '';
 
 var ROUTE_FORM_TITLE = 'חוזרים לנטר: בקשה לאימוץ או לחלוקת מסלול';
 var T_ADOPT = 'לאמץ מסלול';
 var T_SHARE = 'לחלוק מסלול שכבר אומץ';
+var COL_TYPE = 'מה הבקשה?'; // column filled in by onRequest(), not a question in the form
 var Q = {
-  type: 'מה הבקשה?',
   route: 'המסלול',
   name: 'שם מלא',
   phone: 'טלפון',
   email: 'אימייל',
   exp: 'ניסיון קודם בניטור פרפרים',
-  mentor: 'ליווי של חונך',
-  note: 'משהו שחשוב לך להוסיף?'
+  note: 'משהו שחשוב לך להוסיף?',
+  mentor: 'חונכות בשטח'
 };
+var OLD_MENTOR_Q = 'ליווי של חונך'; // question in the first version of the form
+var WANT = 'אשמח לחונך ביציאה הראשונה, אם יש באזור';
+var BE = 'אני רוצה להיות חונך.ת';
+var NEITHER = 'לא כרגע';
 var COL_STATUS = 'סטטוס';
 var COL_TEAM = 'הערות הצוות';
 var STATUSES = ['חדשה', 'אושרה', 'לא אושרה', 'הסתיימה'];
@@ -42,6 +52,11 @@ var M = {
   areas: 'לאילו אזורים נוח לך להגיע?',
   reason: 'מה גרם לך להצטרף כחונך.ת?'
 };
+// Extra question in the route form, for those who want to be mentors; "yes" opens the town and region questions
+var MORE = 'האם תרצה.י לחנוך גם במסלולים נוספים?';
+var MORE_YES = 'כן', MORE_NO = 'לא, רק במסלול הזה';
+var ROUTE_FORM_TEXT = 'גרסת בדיקה\n\nממלאים כמה פרטים, ואנחנו ניצור קשר לתיאום.\n' +
+  'הפרטים ישמשו את צוות התוכנית רק לתיאום הבקשה והחונכות, ולא יפורסמו.';
 var AREAS = ['גליל וגולן', 'כרמל ועמקים', 'שרון ומרכז', 'ירושלים והרים', 'נגב וערבה']; // same names as REGIONS in js/data.js
 // Tab for assigning mentors to routes, filled in by hand
 var ASSIGN_TAB = 'שיוך חונכים';
@@ -57,14 +72,12 @@ function setup() {
 
   // 1. Form
   var form = FormApp.create(ROUTE_FORM_TITLE);
-  form.setDescription('גרסת בדיקה\n\nממלאים כמה פרטים, ואנחנו ניצור קשר לתיאום.\n' +
-    'הפרטים ישמשו את צוות התוכנית רק לתיאום הבקשה, ולא יפורסמו.');
+  form.setDescription(ROUTE_FORM_TEXT);
   form.setConfirmationMessage('איזה כיף שחוזרים לנטר! 🦋 ניצור איתך קשר בקרוב לתיאום.');
   form.setShowLinkToRespondAgain(false);
   // University accounts may limit the form to their own users by default
   try { form.setRequireLogin(false); } catch (e) { console.log('setRequireLogin skipped: ' + e.message); }
 
-  var type = form.addMultipleChoiceItem().setTitle(Q.type).setChoiceValues([T_ADOPT, T_SHARE]).setRequired(true);
   var route = form.addTextItem().setTitle(Q.route).setRequired(true)
     .setHelpText('מתמלא לבד כשמגיעים מהמפה. אין צורך לשנות.');
   form.addTextItem().setTitle(Q.name).setRequired(true);
@@ -72,8 +85,8 @@ function setup() {
   addEmailItem(form, Q.email);
   form.addCheckboxItem().setTitle(Q.exp).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true)
     .setChoiceValues(['יש לי ניסיון בניטור שיטתי', 'יש לי ניסיון בניטור ספורדי', 'אין לי ניסיון בניטור']);
-  form.addCheckboxItem().setTitle(Q.mentor).setChoiceValues(['אשמח לחונך ביציאה הראשונה, אם יש באזור']);
   form.addParagraphTextItem().setTitle(Q.note);
+  addMentorQuestions(form);
 
   // 2. Private sheet with the requests
   var ss = SpreadsheetApp.create('חוזרים לנטר: בקשות וחונכים (פרטי)');
@@ -81,16 +94,37 @@ function setup() {
   var sheet = prepareTab(ss.getId(), [], 'בקשות מסלולים');
   ss = SpreadsheetApp.openById(ss.getId());
   ss.getSheets().forEach(function (s) { if (s.getSheetId() !== sheet.getSheetId()) ss.deleteSheet(s); });
+  sheet.getRange(1, sheet.getLastColumn() + 1).setValue(COL_TYPE).setFontWeight('bold');
 
   props.setProperties({
     requests: ss.getId(), requestsTab: String(sheet.getSheetId()), form: form.getId(),
-    adopt: prefilled(form, type, route, T_ADOPT), share: prefilled(form, type, route, T_SHARE)
+    routeUrl: form.createResponse().withItemResponse(route.createResponse('ROUTE_HERE')).toPrefilledUrl()
   });
+
+  if (EMAILS) props.setProperty('emails', EMAILS);
 
   // 3. Trigger
   ScriptApp.newTrigger('onRequest').forSpreadsheet(ss).onFormSubmit().create();
   addAssignTab(ss);
   setupMentors();
+}
+
+/**
+ * Last question of the first page: wants a mentor / wants to be a mentor / neither.
+ * Only "wants to be a mentor" opens the next page, and only "more routes: yes" opens the page after it.
+ */
+function addMentorQuestions(form) {
+  var SUBMIT = FormApp.PageNavigationType.SUBMIT;
+  var mentor = form.addMultipleChoiceItem().setTitle(Q.mentor).setRequired(true);
+  var page1 = form.addPageBreakItem().setTitle('איזה כיף, עוד כמה מילים על החונכות 🦋')
+    .setHelpText('מלווים מנטר שחוזר לשטח: ביציאה הראשונה, ובהמשך לפי הצורך.');
+  form.addParagraphTextItem().setTitle(M.reason);
+  var more = form.addMultipleChoiceItem().setTitle(MORE).setRequired(true);
+  var page2 = form.addPageBreakItem().setTitle('איפה נוח לך לחנוך?');
+  form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
+  form.addCheckboxItem().setTitle(M.areas).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true).setChoiceValues(AREAS);
+  mentor.setChoices([mentor.createChoice(WANT, SUBMIT), mentor.createChoice(BE, page1), mentor.createChoice(NEITHER, SUBMIT)]);
+  more.setChoices([more.createChoice(MORE_YES, page2), more.createChoice(MORE_NO, SUBMIT)]);
 }
 
 /** Tab "mentor assignments": one row per route; the sample routes are filled in for testing. */
@@ -108,11 +142,26 @@ function addAssignTab(ss) {
   sheet.setRightToLeft(true);
 }
 
-/** Moves an earlier setup to one Sheet. Safe to run again. */
+/** Brings an earlier setup up to date. Safe to run again. */
 function update() {
   var props = PropertiesService.getScriptProperties();
   var ss = SpreadsheetApp.openById(props.getProperty('requests'));
   addAssignTab(ss);
+  if (EMAILS) props.setProperty('emails', EMAILS);
+
+  // Route form: the type is no longer asked, and the mentor question now leads to the mentor sign-up questions.
+  // The columns of the removed questions stay in the Sheet with their old answers
+  var rf = FormApp.openById(props.getProperty('form')), titles = [];
+  rf.setDescription(ROUTE_FORM_TEXT);
+  rf.getItems().forEach(function (it) {
+    if (it.getTitle() === COL_TYPE || it.getTitle() === OLD_MENTOR_Q) rf.deleteItem(it);
+    else titles.push(it.getTitle());
+  });
+  if (titles.indexOf(Q.mentor) < 0) addMentorQuestions(rf);
+  var req = tabById(ss, props.getProperty('requestsTab'));
+  var heads = req.getRange(1, 1, 1, req.getLastColumn()).getValues()[0];
+  if (heads.indexOf(COL_TYPE) < 0) req.getRange(1, req.getLastColumn() + 1).setValue(COL_TYPE).setFontWeight('bold');
+  if (heads.indexOf(OLD_MENTOR_Q) >= 0) req.hideColumns(heads.indexOf(OLD_MENTOR_Q) + 1);
 
   // New help text under "town" in the mentor form
   var form = FormApp.openByUrl(tabById(ss, props.getProperty('mentorsTab')).getFormUrl());
@@ -146,7 +195,7 @@ function routeStatus() {
     if (/^[\w.\-]{1,20}$/.test(code)) set[code] = true;
   }
   var sheet = tabById(ss, props.getProperty('requestsTab'));
-  var cType = col(sheet, Q.type) - 1, cRoute = col(sheet, Q.route) - 1, cStatus = col(sheet, COL_STATUS) - 1;
+  var cType = col(sheet, COL_TYPE) - 1, cRoute = col(sheet, Q.route) - 1, cStatus = col(sheet, COL_STATUS) - 1;
   sheet.getDataRange().getValues().slice(1).forEach(function (r) {
     var parts = String(r[cRoute]).split('|'); // "code | name", as filled in by the map
     if (r[cType] === T_ADOPT && r[cStatus] === APPROVED && parts.length === 2) add(adopted, parts[0]);
@@ -216,18 +265,10 @@ function addEmailItem(form, title) {
 /** Prints the values for the site, and the link to the requests sheet. */
 function printLinks() {
   var p = PropertiesService.getScriptProperties().getProperties();
-  console.log('ADOPT_FORM_URL: ' + p.adopt);
-  console.log('SHARE_FORM_URL: ' + p.share);
+  // The first version had two links, with the type filled in; both still work (the type is ignored)
+  console.log('ROUTE_FORM_URL: ' + (p.routeUrl || p.adopt));
   console.log('MENTOR_FORM_URL: ' + p.mentorUrl);
   console.log('Requests sheet (private, do not publish): ' + SpreadsheetApp.openById(p.requests).getUrl());
-}
-
-/** Form link with the type filled in, and ROUTE_HERE where the map puts the route. */
-function prefilled(form, type, route, value) {
-  return form.createResponse()
-    .withItemResponse(type.createResponse(value))
-    .withItemResponse(route.createResponse('ROUTE_HERE'))
-    .toPrefilledUrl();
 }
 
 /** Tabs that receive form responses. */
@@ -242,27 +283,85 @@ function col(sheet, title) {
   return i + 1;
 }
 
-/** New response in either form: status "new" with a drop-down, and an email with all the details. */
-function onRequest(e) {
-  var sheet = e.range.getSheet();
-  var mentor = String(sheet.getSheetId()) === PropertiesService.getScriptProperties().getProperty('mentorsTab');
-  var fields = mentor ? M : Q, statuses = mentor ? M_STATUSES : STATUSES;
-  var cell = sheet.getRange(e.range.getRow(), col(sheet, COL_STATUS));
+/** Status "new" with a drop-down, in one row. */
+function markNew(sheet, row, statuses) {
+  var cell = sheet.getRange(row, col(sheet, COL_STATUS));
   cell.setValue(statuses[0]);
   try {
     cell.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(statuses, true).build());
   } catch (err) { console.log('No drop-down: ' + err.message); }
+}
 
+function codeOf(route) {
+  var parts = String(route).split('|'); // "code | name", as filled in by the map
+  return parts.length === 2 ? parts[0].trim() : '';
+}
+
+/** Adopt, or share if another request for the same route was already approved as an adoption. */
+function requestType(sheet, row, route) {
+  var code = codeOf(route);
+  var cType = col(sheet, COL_TYPE) - 1, cRoute = col(sheet, Q.route) - 1, cStatus = col(sheet, COL_STATUS) - 1;
+  var taken = code && sheet.getDataRange().getValues().some(function (r, i) {
+    return i > 0 && i + 1 !== row && r[cType] === T_ADOPT && r[cStatus] === APPROVED && codeOf(r[cRoute]) === code;
+  });
+  return taken ? T_SHARE : T_ADOPT;
+}
+
+/** Adds someone from the route form to the mentors tab; if the email is already there, only adds a note. */
+function addMentor(ss, val) {
+  var sheet = tabById(ss, PropertiesService.getScriptProperties().getProperty('mentorsTab'));
+  var note = 'הגיע.ה מטופס בקשת מסלול: ' + val(Q.route) + (val(MORE) === MORE_YES ? '' : ' (רק במסלול הזה)');
+  var cEmail = col(sheet, M.email), cNote = col(sheet, COL_TEAM), email = val(Q.email).toLowerCase();
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (email && String(rows[i][cEmail - 1]).trim().toLowerCase() === email) {
+      sheet.getRange(i + 1, cNote).setValue((rows[i][cNote - 1] ? rows[i][cNote - 1] + '\n' : '') + note);
+      return;
+    }
+  }
+  var row = rows.length + 1;
+  if (row > sheet.getMaxRows()) sheet.insertRowAfter(sheet.getMaxRows());
+  sheet.getRange(row, 1).setValue(new Date());
+  Object.keys(M).forEach(function (k) {
+    // The apostrophe keeps the answer as text (a phone number keeps its first 0); it is not shown in the cell
+    if (val(M[k])) sheet.getRange(row, col(sheet, M[k])).setValue("'" + val(M[k]));
+  });
+  sheet.getRange(row, cNote).setValue(note);
+  markNew(sheet, row, M_STATUSES);
+}
+
+/** New response in either form: status, type of request, mentor sign-up if asked for, and an email with the details. */
+function onRequest(e) {
+  var props = PropertiesService.getScriptProperties();
+  var sheet = e.range.getSheet(), row = e.range.getRow();
   function val(q) { return ((e.namedValues[q] || [''])[0] || '').trim(); }
-  var lines = Object.keys(fields).map(function (k) { return fields[k].replace(/\?$/, '') + ': ' + (val(fields[k]) || '-'); });
+  function line(q) { return q.replace(/\?$/, '') + ': ' + (val(q) || '-'); }
+  var isMentorForm = String(sheet.getSheetId()) === props.getProperty('mentorsTab');
+  var statuses = isMentorForm ? M_STATUSES : STATUSES, subject, lines;
+  markNew(sheet, row, statuses);
+
+  if (isMentorForm) {
+    subject = 'חונך חדש מבקש להצטרף: ' + val(M.town);
+    lines = Object.keys(M).map(function (k) { return line(M[k]); });
+  } else {
+    var type = requestType(sheet, row, val(Q.route)), wantsToMentor = val(Q.mentor) === BE;
+    sheet.getRange(row, col(sheet, COL_TYPE)).setValue(type);
+    subject = 'מנטר חדש מבקש להצטרף: ' + (type === T_SHARE ? 'חלוקת' : 'אימוץ') + ' מסלול, ' + val(Q.route) +
+      (wantsToMentor ? ' (וגם כחונך)' : '');
+    lines = ['הבקשה: ' + type].concat(Object.keys(Q).map(function (k) { return line(Q[k]); }));
+    if (wantsToMentor) {
+      lines = lines.concat(['', 'פרטי החונכות (נוספו גם לגיליון החונכים):', line(M.reason), line(MORE)]);
+      if (val(MORE) === MORE_YES) lines = lines.concat([line(M.town), line(M.areas)]);
+      addMentor(sheet.getParent(), val);
+    }
+  }
   var mail = {
-    to: EMAILS || Session.getEffectiveUser().getEmail(),
-    subject: mentor ? 'חונך חדש מבקש להצטרף: ' + val(M.town)
-      : 'מנטר חדש מבקש להצטרף: ' + (val(Q.type) === T_SHARE ? 'חלוקת' : 'אימוץ') + ' מסלול, ' + val(Q.route),
+    to: EMAILS || props.getProperty('emails') || Session.getEffectiveUser().getEmail(),
+    subject: subject,
     body: lines.join('\n') + '\n\nלגיליון (לאישור, לשנות את הסטטוס ל"' + statuses[1] + '"):\n' +
       sheet.getParent().getUrl() + '#gid=' + sheet.getSheetId(),
     name: 'חוזרים לנטר'
   };
-  if (val(fields.email)) mail.replyTo = val(fields.email);
+  if (val(M.email)) mail.replyTo = val(M.email);
   MailApp.sendEmail(mail);
 }
