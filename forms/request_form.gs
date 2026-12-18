@@ -34,6 +34,8 @@ var Q = {
   note: 'משהו שחשוב לך להוסיף?',
   mentor: 'חונכות בשטח'
 };
+// Google shows "next" and then a separate page with the submit button, even when there are no more questions
+var MENTOR_HELP = 'לא חובה. בעמוד הבא לוחצים על "שליחה" כדי לסיים.';
 var OLD_MENTOR_Q = 'ליווי של חונך'; // question in the first version of the form
 var WANT = 'אשמח לחונך ביציאה הראשונה, אם יש באזור';
 var BE = 'אני רוצה להיות חונך.ת';
@@ -81,7 +83,7 @@ function setup() {
   var route = form.addTextItem().setTitle(Q.route).setRequired(true)
     .setHelpText('מתמלא לבד כשמגיעים מהמפה. אין צורך לשנות.');
   form.addTextItem().setTitle(Q.name).setRequired(true);
-  form.addTextItem().setTitle(Q.phone).setRequired(true);
+  form.addTextItem().setTitle(Q.phone).setRequired(true).setValidation(phoneRule());
   addEmailItem(form, Q.email);
   form.addCheckboxItem().setTitle(Q.exp).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true)
     .setChoiceValues(['יש לי ניסיון בניטור שיטתי', 'יש לי ניסיון בניטור ספורדי', 'אין לי ניסיון בניטור']);
@@ -114,7 +116,7 @@ function setup() {
  * Only "wants to be a mentor" opens the next page, and only "more routes: yes" opens the page after it.
  */
 function addMentorQuestions(form) {
-  form.addMultipleChoiceItem().setTitle(Q.mentor);
+  form.addMultipleChoiceItem().setTitle(Q.mentor).setHelpText(MENTOR_HELP);
   form.addPageBreakItem().setTitle(PAGE1).setHelpText('מלווים מנטר שחוזר לשטח: ביציאה הראשונה, ובהמשך לפי הצורך.');
   form.addParagraphTextItem().setTitle(M.reason);
   form.addMultipleChoiceItem().setTitle(MORE).setRequired(true);
@@ -130,7 +132,7 @@ function setMentorPaths(form) {
   function item(title) { return form.getItems().filter(function (it) { return it.getTitle() === title; })[0]; }
   var mentor = item(Q.mentor).asMultipleChoiceItem(), more = item(MORE).asMultipleChoiceItem();
   var page1 = item(PAGE1).asPageBreakItem(), page2 = item(PAGE2).asPageBreakItem();
-  mentor.setRequired(false).setChoices([mentor.createChoice(WANT, SUBMIT), mentor.createChoice(BE, page1)]);
+  mentor.setRequired(false).setHelpText(MENTOR_HELP).setChoices([mentor.createChoice(WANT, SUBMIT), mentor.createChoice(BE, page1)]);
   page1.setGoToPage(SUBMIT); // question skipped: submit, without the mentor pages
   more.setChoices([more.createChoice(MORE_YES, page2), more.createChoice(MORE_NO, SUBMIT)]);
 }
@@ -175,6 +177,9 @@ function update() {
   // New help text under "town" in the mentor form
   var form = FormApp.openByUrl(tabById(ss, props.getProperty('mentorsTab')).getFormUrl());
   form.getItems().forEach(function (it) { if (it.getTitle() === M.town) it.setHelpText(TOWN_HELP); });
+  [rf, form].forEach(function (f) {
+    f.getItems().forEach(function (it) { if (it.getTitle() === Q.phone) it.asTextItem().setValidation(phoneRule()); });
+  });
 
   // The separate public status Sheet is no longer needed: stop updating it and move it to the trash
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'onStatusEdit') ScriptApp.deleteTrigger(t); });
@@ -238,7 +243,7 @@ function setupMentors() {
   form.setShowLinkToRespondAgain(false);
   try { form.setRequireLogin(false); } catch (e) { console.log('setRequireLogin skipped: ' + e.message); }
   form.addTextItem().setTitle(M.name).setRequired(true);
-  form.addTextItem().setTitle(M.phone).setRequired(true);
+  form.addTextItem().setTitle(M.phone).setRequired(true).setValidation(phoneRule());
   addEmailItem(form, M.email);
   form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
   form.addCheckboxItem().setTitle(M.areas).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true).setChoiceValues(AREAS);
@@ -264,6 +269,11 @@ function prepareTab(id, known, title) {
   sheet.getRange(1, sheet.getLastColumn() + 1, 1, 2).setValues([[COL_STATUS, COL_TEAM]]).setFontWeight('bold');
   sheet.setFrozenRows(1);
   return sheet;
+}
+
+/** Phone: digits, spaces, hyphens, brackets and a plus sign, 9 to 20 characters. */
+function phoneRule() {
+  return FormApp.createTextValidation().setHelpText('נא לכתוב מספר טלפון מלא').requireTextMatchesPattern('^[0-9+() \\-]{9,20}$').build();
 }
 
 function addEmailItem(form, title) {
@@ -346,24 +356,31 @@ function onRequest(e) {
   function val(q) { return ((e.namedValues[q] || [''])[0] || '').trim(); }
   function line(q) { return q.replace(/\?$/, '') + ': ' + (val(q) || '-'); }
   var isMentorForm = String(sheet.getSheetId()) === props.getProperty('mentorsTab');
-  var statuses = isMentorForm ? M_STATUSES : STATUSES, subject, lines;
-  markNew(sheet, row, statuses);
+  var statuses = isMentorForm ? M_STATUSES : STATUSES, subject, lines, problems = [];
+  // A problem in the Sheet (for example a renamed column) must not stop the email
+  function attempt(what, f) { try { return f(); } catch (err) { problems.push(what + ': ' + err.message); } }
+  attempt('סטטוס', function () { markNew(sheet, row, statuses); });
 
   if (isMentorForm) {
     subject = 'חונך חדש מבקש להצטרף: ' + val(M.town);
     lines = Object.keys(M).map(function (k) { return line(M[k]); });
   } else {
-    var type = requestType(sheet, row, val(Q.route)), wantsToMentor = val(Q.mentor) === BE;
-    sheet.getRange(row, col(sheet, COL_TYPE)).setValue(type);
+    var wantsToMentor = val(Q.mentor) === BE;
+    var type = attempt('סוג הבקשה', function () {
+      var t = requestType(sheet, row, val(Q.route));
+      sheet.getRange(row, col(sheet, COL_TYPE)).setValue(t);
+      return t;
+    }) || T_ADOPT;
     subject = 'מנטר חדש מבקש להצטרף: ' + (type === T_SHARE ? 'חלוקת' : 'אימוץ') + ' מסלול, ' + val(Q.route) +
       (wantsToMentor ? ' (וגם כחונך)' : '');
     lines = ['הבקשה: ' + type].concat(Object.keys(Q).map(function (k) { return line(Q[k]); }));
     if (wantsToMentor) {
       lines = lines.concat(['', 'פרטי החונכות (נוספו גם לגיליון החונכים):', line(M.reason), line(MORE)]);
       if (val(MORE) === MORE_YES) lines = lines.concat([line(M.town), line(M.areas)]);
-      addMentor(sheet.getParent(), val);
+      attempt('הוספה לגיליון החונכים', function () { addMentor(sheet.getParent(), val); });
     }
   }
+  if (problems.length) lines = lines.concat(['', 'שים לב, משהו לא נרשם בגיליון:'], problems);
   var mail = {
     to: EMAILS || props.getProperty('emails') || Session.getEffectiveUser().getEmail(),
     subject: subject,

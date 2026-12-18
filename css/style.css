@@ -65,7 +65,7 @@ body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:v
 /* share button with a small info button in its corner, and the explanation it opens */
 .share{position:relative}
 .share .btn.pri{padding:0 50px}
-.info-btn{position:absolute;left:8px;top:calc(50% + 6px);transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);background:rgba(255,255,255,.14);color:#fff;font:italic 700 16px/1 Georgia,"Times New Roman",serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.info-btn{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);background:rgba(255,255,255,.14);color:#fff;font:italic 700 16px/1 Georgia,"Times New Roman",serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .info-btn[aria-expanded="true"]{background:#fff;color:var(--green);border-color:#fff}
 .info-btn:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .info-pop{position:relative;margin:12px 0 0;background:#FFF8EC;border:1px solid #F1D9B8;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.55;color:var(--ink)}

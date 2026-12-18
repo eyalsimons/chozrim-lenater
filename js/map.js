@@ -42,8 +42,10 @@
   var nearOn = false;
   var listNote = '';
   var sel = null;          // selected site or route: highlighted on the map and in the list
-  var wideMq = window.matchMedia('(min-width: 900px)');
+  var wideMq = window.matchMedia('(min-width: 1000px) and (min-height: 500px)');
   function isSplit() { return wideMq.matches; } // wide screens: list beside the map
+  // From 760 px the card is a box on the right (css/style.css), not a sheet along the bottom
+  function sideCard() { return window.innerWidth >= 760 ? 400 : 0; }
 
   var ICON_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
   var ICON_MAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>';
@@ -92,9 +94,10 @@
     open();
     // Phones: a place tapped on the map must not stay hidden behind its card
     if (view === 'map' && !isSplit() && map.getZoom() > BUBBLE_MAX_ZOOM) {
-      var top = map.getSize().y - sheet.offsetHeight - 12;
+      var side = sideCard(), size = map.getSize();
+      var top = side ? size.y : size.y - sheet.offsetHeight - 12;
       var pts = mode === 'pass' ? [SITES[i].ll] : ROUTES[i].pts;
-      if (pts.some(function (q) { return map.latLngToContainerPoint(q).y > top; })) flyToItem(i);
+      if (pts.some(function (q) { var c = map.latLngToContainerPoint(q); return c.y > top || (side && c.x > size.x - side); })) flyToItem(i);
     }
   }
 
@@ -122,7 +125,7 @@
       '<div><b>' + (r.pts.length - 1) + '</b><span>קטעים</span></div>' +
       '<div><b>' + km.toFixed(1) + ' ק״מ</b><span>אורך</span></div>' +
       '</div>';
-    var note = '<p class="note" id="form-note" hidden>כאן ייפתח טופס הבקשה (Google Form).</p>';
+    var note = '<p class="note" id="form-note" hidden>קישור יוסף בעתיד</p>';
     var html =
       '<div class="tags"><span class="tag">מסלול Pollard</span>' +
       (r.adopted ? '<span class="tag done">✓ מסלול אומץ</span>'
@@ -152,7 +155,7 @@
     }
     body.innerHTML = html;
     sheet.classList.toggle('adopted', !!r.adopted);
-    // Until the request form exists (step 5), both buttons only show the note
+    // js/requests.js opens the form; this note shows only when there is no form link
     document.getElementById('form-btn').onclick = function () {
       document.getElementById('form-note').hidden = false;
     };
@@ -177,15 +180,15 @@
   // Fly to a site or route, keeping it clear of the card (at the bottom on phones, at the side on wide screens)
   function flyToItem(i) {
     var target, z;
-    var size = map.getSize();
-    var covered = isSplit() || sheet.hidden ? 0 : sheet.offsetHeight; // phones: height hidden behind the open card
+    var side = sideCard();
+    var covered = sheet.hidden || side ? 0 : sheet.offsetHeight; // phones: height hidden behind the open card
     if (mode === 'pass') { target = SITES[i].ll; z = Math.max(13, map.getZoom()); }
     else {
       var b = L.latLngBounds(ROUTES[i].pts);
       target = b.getCenter();
-      z = Math.min(16, isSplit() ? map.getBoundsZoom(b.pad(0.6)) : map.getBoundsZoom(b, false, L.point(120, covered + 60)));
+      z = Math.min(16, map.getBoundsZoom(b, false, L.point(120 + side, covered + 60)));
     }
-    var off = isSplit() ? [size.x * 0.15, 0] : [0, covered / 2];
+    var off = [side / 2, covered / 2];
     var p = map.project(target, z).add(off);
     map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
   }
@@ -389,6 +392,13 @@
   document.getElementById('m-pass').onclick = function () { setMode('pass'); };
   document.getElementById('m-adopt').onclick = function () { setMode('adopt'); };
   map.on('zoomend', render);
+  // The status of routes arrived from the Sheet (js/requests.js): redraw without moving the list or losing the card
+  document.addEventListener('routes-changed', function (e) {
+    if (mode !== 'adopt') return;
+    var y = listEl.scrollTop;
+    if (sel !== null && e.detail.indexOf(sel) >= 0) showItem(sel); else render();
+    if (!listEl.hidden) { renderList(); listEl.scrollTop = y; }
+  });
   setView('map');
   setMode(mode);
 })();
