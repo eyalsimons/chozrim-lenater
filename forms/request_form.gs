@@ -37,7 +37,6 @@ var Q = {
 var OLD_MENTOR_Q = 'ליווי של חונך'; // question in the first version of the form
 var WANT = 'אשמח לחונך ביציאה הראשונה, אם יש באזור';
 var BE = 'אני רוצה להיות חונך.ת';
-var NEITHER = 'לא כרגע';
 var COL_STATUS = 'סטטוס';
 var COL_TEAM = 'הערות הצוות';
 var STATUSES = ['חדשה', 'אושרה', 'לא אושרה', 'הסתיימה'];
@@ -54,6 +53,7 @@ var M = {
 };
 // Extra question in the route form, for those who want to be mentors; "yes" opens the town and region questions
 var MORE = 'האם תרצה.י לחנוך גם במסלולים נוספים?';
+var PAGE1 = 'איזה כיף, עוד כמה מילים על החונכות 🦋', PAGE2 = 'איפה נוח לך לחנוך?';
 var MORE_YES = 'כן', MORE_NO = 'לא, רק במסלול הזה';
 var ROUTE_FORM_TEXT = 'גרסת בדיקה\n\nממלאים כמה פרטים, ואנחנו ניצור קשר לתיאום.\n' +
   'הפרטים ישמשו את צוות התוכנית רק לתיאום הבקשה והחונכות, ולא יפורסמו.';
@@ -110,20 +110,28 @@ function setup() {
 }
 
 /**
- * Last question of the first page: wants a mentor / wants to be a mentor / neither.
+ * Last question of the first page (optional): wants a mentor, or wants to be a mentor.
  * Only "wants to be a mentor" opens the next page, and only "more routes: yes" opens the page after it.
  */
 function addMentorQuestions(form) {
-  var SUBMIT = FormApp.PageNavigationType.SUBMIT;
-  var mentor = form.addMultipleChoiceItem().setTitle(Q.mentor).setRequired(true);
-  var page1 = form.addPageBreakItem().setTitle('איזה כיף, עוד כמה מילים על החונכות 🦋')
-    .setHelpText('מלווים מנטר שחוזר לשטח: ביציאה הראשונה, ובהמשך לפי הצורך.');
+  form.addMultipleChoiceItem().setTitle(Q.mentor);
+  form.addPageBreakItem().setTitle(PAGE1).setHelpText('מלווים מנטר שחוזר לשטח: ביציאה הראשונה, ובהמשך לפי הצורך.');
   form.addParagraphTextItem().setTitle(M.reason);
-  var more = form.addMultipleChoiceItem().setTitle(MORE).setRequired(true);
-  var page2 = form.addPageBreakItem().setTitle('איפה נוח לך לחנוך?');
+  form.addMultipleChoiceItem().setTitle(MORE).setRequired(true);
+  form.addPageBreakItem().setTitle(PAGE2);
   form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
   form.addCheckboxItem().setTitle(M.areas).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true).setChoiceValues(AREAS);
-  mentor.setChoices([mentor.createChoice(WANT, SUBMIT), mentor.createChoice(BE, page1), mentor.createChoice(NEITHER, SUBMIT)]);
+  setMentorPaths(form);
+}
+
+/** Choices and page jumps of the mentor questions. */
+function setMentorPaths(form) {
+  var SUBMIT = FormApp.PageNavigationType.SUBMIT;
+  function item(title) { return form.getItems().filter(function (it) { return it.getTitle() === title; })[0]; }
+  var mentor = item(Q.mentor).asMultipleChoiceItem(), more = item(MORE).asMultipleChoiceItem();
+  var page1 = item(PAGE1).asPageBreakItem(), page2 = item(PAGE2).asPageBreakItem();
+  mentor.setRequired(false).setChoices([mentor.createChoice(WANT, SUBMIT), mentor.createChoice(BE, page1)]);
+  page1.setGoToPage(SUBMIT); // question skipped: submit, without the mentor pages
   more.setChoices([more.createChoice(MORE_YES, page2), more.createChoice(MORE_NO, SUBMIT)]);
 }
 
@@ -158,6 +166,7 @@ function update() {
     else titles.push(it.getTitle());
   });
   if (titles.indexOf(Q.mentor) < 0) addMentorQuestions(rf);
+  else setMentorPaths(rf);
   var req = tabById(ss, props.getProperty('requestsTab'));
   var heads = req.getRange(1, 1, 1, req.getLastColumn()).getValues()[0];
   if (heads.indexOf(COL_TYPE) < 0) req.getRange(1, req.getLastColumn() + 1).setValue(COL_TYPE).setFontWeight('bold');
