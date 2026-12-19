@@ -50,16 +50,18 @@ var M = {
   phone: 'טלפון',
   email: 'אימייל',
   town: 'יישוב',
-  areas: 'לאילו אזורים נוח לך להגיע?',
   reason: 'מה גרם לך להצטרף כחונך.ת?'
 };
-// Extra question in the route form, for those who want to be mentors; "yes" opens the town and region questions
+var OLD_AREAS_Q = 'לאילו אזורים נוח לך להגיע?'; // removed 19 Dec 2026: the town is enough, the routes are chosen together
+// What mentoring involves: shown in both forms, same text as the "?" in index.html
+var MENTOR_TEXT = 'ניצור איתכם קשר ונבחר יחד מסלולים באזורים שנוח לכם לחנוך בהם. כשמישהו ירצה לנטר באחד מהם ויבקש חונך, נחבר ביניכם. את השאר תקבעו יחד: כמה יציאות, באיזו תדירות ובאיזו דרך, לפי מה שמתאים לשניכם.';
+// Extra question in the route form, for those who want to be mentors (optional); "yes" opens the town question
 var MORE = 'האם תרצה.י לחנוך גם במסלולים נוספים?';
 var PAGE1 = 'איזה כיף, עוד כמה מילים על החונכות 🦋', PAGE2 = 'איפה נוח לך לחנוך?';
 var MORE_YES = 'כן', MORE_NO = 'לא, רק במסלול הזה';
 var ROUTE_FORM_TEXT = 'גרסת בדיקה\n\nממלאים כמה פרטים, ואנחנו ניצור קשר לתיאום.\n' +
   'הפרטים ישמשו את צוות התוכנית רק לתיאום הבקשה והחונכות, ולא יפורסמו.';
-var AREAS = ['גליל וגולן', 'כרמל ועמקים', 'שרון ומרכז', 'ירושלים והרים', 'נגב וערבה']; // same names as REGIONS in js/data.js
+var MENTOR_FORM_TEXT = 'גרסת בדיקה\n\n' + MENTOR_TEXT + '\n\nהפרטים ישמשו את צוות התוכנית רק לתיאום החונכות, ולא יפורסמו.';
 // Tab for assigning mentors to routes, filled in by hand
 var ASSIGN_TAB = 'שיוך חונכים';
 var A_CODE = 'קוד מסלול', A_OK = 'אישור החונך';
@@ -117,12 +119,11 @@ function setup() {
  */
 function addMentorQuestions(form) {
   form.addMultipleChoiceItem().setTitle(Q.mentor).setHelpText(MENTOR_HELP);
-  form.addPageBreakItem().setTitle(PAGE1).setHelpText('מלווים מנטר שחוזר לשטח: ביציאה הראשונה, ובהמשך לפי הצורך.');
+  form.addPageBreakItem().setTitle(PAGE1);
   form.addParagraphTextItem().setTitle(M.reason);
-  form.addMultipleChoiceItem().setTitle(MORE).setRequired(true);
+  form.addMultipleChoiceItem().setTitle(MORE);
   form.addPageBreakItem().setTitle(PAGE2);
   form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
-  form.addCheckboxItem().setTitle(M.areas).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true).setChoiceValues(AREAS);
   setMentorPaths(form);
 }
 
@@ -133,7 +134,9 @@ function setMentorPaths(form) {
   var mentor = item(Q.mentor).asMultipleChoiceItem(), more = item(MORE).asMultipleChoiceItem();
   var page1 = item(PAGE1).asPageBreakItem(), page2 = item(PAGE2).asPageBreakItem();
   mentor.setRequired(false).setHelpText(MENTOR_HELP).setChoices([mentor.createChoice(WANT, SUBMIT), mentor.createChoice(BE, page1)]);
-  page1.setGoToPage(SUBMIT); // question skipped: submit, without the mentor pages
+  page1.setHelpText(MENTOR_TEXT).setGoToPage(SUBMIT); // question skipped: submit, without the mentor pages
+  more.setRequired(false);
+  page2.setGoToPage(SUBMIT); // "more routes" skipped: submit, without the town page
   more.setChoices([more.createChoice(MORE_YES, page2), more.createChoice(MORE_NO, SUBMIT)]);
 }
 
@@ -164,7 +167,7 @@ function update() {
   var rf = FormApp.openById(props.getProperty('form')), titles = [];
   rf.setDescription(ROUTE_FORM_TEXT);
   rf.getItems().forEach(function (it) {
-    if (it.getTitle() === COL_TYPE || it.getTitle() === OLD_MENTOR_Q) rf.deleteItem(it);
+    if (it.getTitle() === COL_TYPE || it.getTitle() === OLD_MENTOR_Q || it.getTitle() === OLD_AREAS_Q) rf.deleteItem(it);
     else titles.push(it.getTitle());
   });
   if (titles.indexOf(Q.mentor) < 0) addMentorQuestions(rf);
@@ -172,11 +175,18 @@ function update() {
   var req = tabById(ss, props.getProperty('requestsTab'));
   var heads = req.getRange(1, 1, 1, req.getLastColumn()).getValues()[0];
   if (heads.indexOf(COL_TYPE) < 0) req.getRange(1, req.getLastColumn() + 1).setValue(COL_TYPE).setFontWeight('bold');
-  if (heads.indexOf(OLD_MENTOR_Q) >= 0) req.hideColumns(heads.indexOf(OLD_MENTOR_Q) + 1);
+  var men = tabById(ss, props.getProperty('mentorsTab'));
+  hideColumn(req, OLD_MENTOR_Q);
+  hideColumn(req, OLD_AREAS_Q);
+  hideColumn(men, OLD_AREAS_Q);
 
-  // New help text under "town" in the mentor form
-  var form = FormApp.openByUrl(tabById(ss, props.getProperty('mentorsTab')).getFormUrl());
-  form.getItems().forEach(function (it) { if (it.getTitle() === M.town) it.setHelpText(TOWN_HELP); });
+  // Mentor form: new text, no region question
+  var form = FormApp.openByUrl(men.getFormUrl());
+  form.setDescription(MENTOR_FORM_TEXT);
+  form.getItems().forEach(function (it) {
+    if (it.getTitle() === OLD_AREAS_Q) form.deleteItem(it);
+    else if (it.getTitle() === M.town) it.setHelpText(TOWN_HELP);
+  });
   [rf, form].forEach(function (f) {
     f.getItems().forEach(function (it) { if (it.getTitle() === Q.phone) it.asTextItem().setValidation(phoneRule()); });
   });
@@ -193,6 +203,12 @@ function update() {
     if (f.getId() !== props.getProperty('form')) { f.setName('למחיקה - ' + ROUTE_FORM_TITLE); marked++; }
   }
   console.log('UPDATE OK. Old forms marked for deletion: ' + marked);
+}
+
+/** Hides the column of a question that is no longer asked; its old answers stay. */
+function hideColumn(sheet, title) {
+  var i = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].indexOf(title);
+  if (i >= 0) sheet.hideColumns(i + 1);
 }
 
 /** Read by the map: codes of adopted routes and of routes with a mentor. Nothing else leaves the Sheet. */
@@ -237,8 +253,7 @@ function setupMentors() {
   if (!props.getProperty('requestsTab')) props.setProperty('requestsTab', String(formTabs(ss)[0].getSheetId()));
 
   var form = FormApp.create('חוזרים לנטר: הצטרפות כחונכים');
-  form.setDescription('גרסת בדיקה\n\nמלווים מנטר שחוזר לשטח: ביציאה הראשונה, ובהמשך לפי הצורך.\n' +
-    'הפרטים ישמשו את צוות התוכנית רק לתיאום החונכות, ולא יפורסמו.');
+  form.setDescription(MENTOR_FORM_TEXT);
   form.setConfirmationMessage('תודה! 🦋 ניצור איתך קשר בקרוב.');
   form.setShowLinkToRespondAgain(false);
   try { form.setRequireLogin(false); } catch (e) { console.log('setRequireLogin skipped: ' + e.message); }
@@ -246,7 +261,6 @@ function setupMentors() {
   form.addTextItem().setTitle(M.phone).setRequired(true).setValidation(phoneRule());
   addEmailItem(form, M.email);
   form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
-  form.addCheckboxItem().setTitle(M.areas).setHelpText('אפשר לסמן יותר מתשובה אחת').setRequired(true).setChoiceValues(AREAS);
   form.addParagraphTextItem().setTitle(M.reason);
 
   var known = formTabs(ss).map(function (s) { return s.getSheetId(); });
@@ -329,7 +343,7 @@ function requestType(sheet, row, route) {
 /** Adds someone from the route form to the mentors tab; if the email is already there, only adds a note. */
 function addMentor(ss, val) {
   var sheet = tabById(ss, PropertiesService.getScriptProperties().getProperty('mentorsTab'));
-  var note = 'הגיע.ה מטופס בקשת מסלול: ' + val(Q.route) + (val(MORE) === MORE_YES ? '' : ' (רק במסלול הזה)');
+  var note = 'הגיע.ה מטופס בקשת מסלול: ' + val(Q.route) + (val(MORE) === MORE_NO ? ' (רק במסלול הזה)' : val(MORE) ? '' : ' (לא ענה.תה אם גם במסלולים נוספים)');
   var cEmail = col(sheet, M.email), cNote = col(sheet, COL_TEAM), email = val(Q.email).toLowerCase();
   var rows = sheet.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
@@ -376,7 +390,7 @@ function onRequest(e) {
     lines = ['הבקשה: ' + type].concat(Object.keys(Q).map(function (k) { return line(Q[k]); }));
     if (wantsToMentor) {
       lines = lines.concat(['', 'פרטי החונכות (נוספו גם לגיליון החונכים):', line(M.reason), line(MORE)]);
-      if (val(MORE) === MORE_YES) lines = lines.concat([line(M.town), line(M.areas)]);
+      if (val(MORE) === MORE_YES) lines = lines.concat([line(M.town)]);
       attempt('הוספה לגיליון החונכים', function () { addMentor(sheet.getParent(), val); });
     }
   }
