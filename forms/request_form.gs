@@ -62,11 +62,54 @@ var MORE_YES = 'כן', MORE_NO = 'לא, רק במסלול הזה';
 var ROUTE_FORM_TEXT = 'גרסת בדיקה\n\nממלאים כמה פרטים, ואנחנו ניצור קשר לתיאום.\n' +
   'הפרטים ישמשו את צוות התוכנית רק לתיאום הבקשה והחונכות, ולא יפורסמו.';
 var MENTOR_FORM_TEXT = 'גרסת בדיקה\n\n' + MENTOR_TEXT + '\n\nהפרטים ישמשו את צוות התוכנית רק לתיאום החונכות, ולא יפורסמו.';
-// Tab for assigning mentors to routes, filled in by hand
+// Tab of sites and routes, filled in by hand (sample rows until the real ones arrive)
+var PLACES_TAB = 'מסלולים ואתרים';
+var P_HEAD = ['קוד', 'שם', 'פרוטוקול', 'שיטת ניטור', 'אזור', 'כמות ניטורים ב-BMS-IL', 'שנה אחרונה שנוטר',
+  'תיאור קצר', 'הערות גישה', 'להציג במפה?', 'מיקום', 'שם החונך (אוטומטי)', 'טלפון החונך (אוטומטי)', 'הערות הצוות'];
+var P_LISTS = { 'פרוטוקול': ['עוברים ומנטרים', 'אימוץ'], 'שיטת ניטור': ['Pollard', '15 דקות'],
+  'אזור': ['גליל וגולן', 'כרמל ועמקים', 'שרון ומרכז', 'ירושלים והרים', 'נגב וערבה'], 'להציג במפה?': ['כן', 'לא'] };
+// Column added to the mentors tab: the codes of the routes and sites this mentor agreed to, separated by commas.
+// The places tab shows the mentor's name and phone by itself; the map shows "אפשר לבקש חונך" once the mentor is approved
+var MENTOR_ROUTES = 'מסלולים לחניכה (קודים)';
+var SAMPLE_PLACES = [
+  ['SITE-1','אתר לדוגמה 1','עוברים ומנטרים','15 דקות','גליל וגולן',45,2021,'בתה וחורש פתוח על מדרון, ליד שביל מסומן.','','כן','33.087, 35.605'],
+  ['SITE-2','אתר לדוגמה 2','עוברים ומנטרים','15 דקות','גליל וגולן',71,2019,'בתה וחורש פתוח על מדרון, ליד שביל מסומן.','','כן','33.003, 35.41'],
+  ['SITE-3','אתר לדוגמה 3','עוברים ומנטרים','15 דקות','גליל וגולן',32,2022,'בתה וחורש פתוח על מדרון, ליד שביל מסומן.','','כן','32.905, 35.735'],
+  ['SITE-4','אתר לדוגמה 4','עוברים ומנטרים','15 דקות','גליל וגולן',58,2018,'בתה וחורש פתוח על מדרון, ליד שביל מסומן.','','כן','33.062, 35.245'],
+  ['SITE-5','אתר לדוגמה 5','עוברים ומנטרים','15 דקות','גליל וגולן',20,2020,'בתה וחורש פתוח על מדרון, ליד שביל מסומן.','','כן','32.822, 35.495'],
+  ['SITE-6','אתר לדוגמה 6','עוברים ומנטרים','15 דקות','כרמל ועמקים',61,2021,'בתה ים-תיכונית בשולי חורש אורנים.','','כן','32.735, 35.045'],
+  ['SITE-7','אתר לדוגמה 7','עוברים ומנטרים','15 דקות','כרמל ועמקים',42,2019,'בתה ים-תיכונית בשולי חורש אורנים.','','כן','32.735, 35.165'],
+  ['SITE-8','אתר לדוגמה 8','עוברים ומנטרים','15 דקות','כרמל ועמקים',28,2022,'בתה ים-תיכונית בשולי חורש אורנים.','','כן','32.625, 35.36'],
+  ['SITE-9','אתר לדוגמה 9','עוברים ומנטרים','15 דקות','שרון ומרכז',50,2020,'שטח פתוח של כורכר וחול בין שדות.','','כן','32.41, 34.88'],
+  ['SITE-10','אתר לדוגמה 10','עוברים ומנטרים','15 דקות','שרון ומרכז',36,2021,'שטח פתוח של כורכר וחול בין שדות.','','כן','32.27, 34.845'],
+  ['SITE-11','אתר לדוגמה 11','עוברים ומנטרים','15 דקות','שרון ומרכז',67,2018,'שטח פתוח של כורכר וחול בין שדות.','','כן','31.955, 34.94'],
+  ['SITE-12','אתר לדוגמה 12','עוברים ומנטרים','15 דקות','שרון ומרכז',18,2022,'שטח פתוח של כורכר וחול בין שדות.','','כן','32.105, 34.93'],
+  ['SITE-13','אתר לדוגמה 13','עוברים ומנטרים','15 דקות','ירושלים והרים',75,2020,'מדרון טרסות עם בתה ובוסתנים נטושים.','','כן','31.77, 35.135'],
+  ['SITE-14','אתר לדוגמה 14','עוברים ומנטרים','15 דקות','ירושלים והרים',31,2021,'מדרון טרסות עם בתה ובוסתנים נטושים.','','כן','31.7, 34.975'],
+  ['SITE-15','אתר לדוגמה 15','עוברים ומנטרים','15 דקות','ירושלים והרים',47,2019,'מדרון טרסות עם בתה ובוסתנים נטושים.','','כן','31.8, 35.05'],
+  ['SITE-16','אתר לדוגמה 16','עוברים ומנטרים','15 דקות','נגב וערבה',43,2022,'ערוץ נחל רחב עם עצי שיטה.','','כן','31.38, 34.87'],
+  ['SITE-17','אתר לדוגמה 17','עוברים ומנטרים','15 דקות','נגב וערבה',60,2020,'ערוץ נחל רחב עם עצי שיטה.','','כן','30.87, 34.79'],
+  ['SITE-18','אתר לדוגמה 18','עוברים ומנטרים','15 דקות','נגב וערבה',26,2021,'ערוץ נחל רחב עם עצי שיטה.','','כן','30.61, 34.8'],
+  ['SITE-19','אתר לדוגמה 19','עוברים ומנטרים','15 דקות','נגב וערבה',22,2019,'ערוץ נחל רחב עם עצי שיטה.','','כן','31.07, 34.65'],
+  ['SITE-20','אתר לדוגמה 20','עוברים ומנטרים','15 דקות','נגב וערבה',53,2018,'ערוץ נחל רחב עם עצי שיטה.','','כן','29.9, 35.02'],
+  ['DEMO-1','מסלול לדוגמה 1','אימוץ','Pollard','כרמל ועמקים',90,2022,'מסלול בבתה ובחורש פתוח, רובו על שביל עפר.','','כן','32.59, 35.04; 32.5918, 35.0423; 32.5941, 35.0431; 32.5958, 35.0455; 32.5979, 35.0462; 32.5992, 35.0488; 32.6011, 35.0497'],
+  ['DEMO-2','מסלול לדוגמה 2','אימוץ','Pollard','גליל וגולן',64,2021,'מסלול לאורך ערוץ נחל ובשולי מטעים.','','כן','33.01, 35.395; 33.0115, 35.3972; 33.0133, 35.3981; 33.015, 35.4004; 33.0164, 35.402; 33.0181, 35.4029'],
+  ['DEMO-3','מסלול לדוגמה 3','אימוץ','Pollard','ירושלים והרים',83,2020,'מסלול בין טרסות ובוסתנים נטושים.','','כן','31.77, 35.12; 31.7712, 35.1224; 31.7728, 35.1236; 31.7741, 35.126; 31.7757, 35.1271; 31.7769, 35.1293; 31.7783, 35.1302'],
+  ['DEMO-4','מסלול לדוגמה 4','אימוץ','Pollard','גליל וגולן',111,2019,'מסלול לאורך ערוץ נחל ובשולי מטעים.','','כן','32.99, 35.54; 32.9916, 35.5422; 32.9932, 35.5428; 32.9948, 35.545; 32.9964, 35.5456; 32.998, 35.5478; 32.9996, 35.5484'],
+  ['DEMO-5','מסלול לדוגמה 5','אימוץ','Pollard','גליל וגולן',76,2022,'מסלול לאורך ערוץ נחל ובשולי מטעים.','','כן','33.15, 35.62; 33.1518, 35.6198; 33.1536, 35.618; 33.1554, 35.6178; 33.1572, 35.616; 33.159, 35.6158'],
+  ['DEMO-6','מסלול לדוגמה 6','אימוץ','Pollard','גליל וגולן',45,2021,'מסלול לאורך ערוץ נחל ובשולי מטעים.','','כן','32.95, 35.78; 32.9485, 35.782; 32.947, 35.7824; 32.9455, 35.7844; 32.944, 35.7848; 32.9425, 35.7868; 32.941, 35.7872; 32.9395, 35.7892'],
+  ['DEMO-7','מסלול לדוגמה 7','אימוץ','Pollard','כרמל ועמקים',118,2018,'מסלול בבתה ובחורש פתוח, רובו על שביל עפר.','','כן','32.7, 35; 32.6986, 35.0024; 32.6972, 35.0032; 32.6958, 35.0056; 32.6944, 35.0064; 32.693, 35.0088; 32.6916, 35.0096'],
+  ['DEMO-8','מסלול לדוגמה 8','אימוץ','Pollard','כרמל ועמקים',56,2020,'מסלול בבתה ובחורש פתוח, רובו על שביל עפר.','','כן','32.62, 35.33; 32.6216, 35.3324; 32.6232, 35.3332; 32.6248, 35.3356; 32.6264, 35.3364; 32.628, 35.3388'],
+  ['DEMO-9','מסלול לדוגמה 9','אימוץ','Pollard','שרון ומרכז',84,2021,'מסלול שטוח בין כורכר, חולות ושולי שדות.','','כן','32.33, 34.87; 32.3317, 34.8714; 32.3334, 34.8712; 32.3351, 34.8726; 32.3368, 34.8724; 32.3385, 34.8738; 32.3402, 34.8736; 32.3419, 34.875; 32.3436, 34.8748'],
+  ['DEMO-10','מסלול לדוגמה 10','אימוץ','Pollard','שרון ומרכז',40,2022,'מסלול שטוח בין כורכר, חולות ושולי שדות.','','כן','31.98, 34.97; 31.9788, 34.9725; 31.9776, 34.9734; 31.9764, 34.9759; 31.9752, 34.9768; 31.974, 34.9793'],
+  ['DEMO-11','מסלול לדוגמה 11','אימוץ','Pollard','ירושלים והרים',99,2019,'מסלול בין טרסות ובוסתנים נטושים.','','כן','31.73, 35.05; 31.7313, 35.0523; 31.7326, 35.053; 31.7339, 35.0553; 31.7352, 35.056; 31.7365, 35.0583; 31.7378, 35.059'],
+  ['DEMO-12','מסלול לדוגמה 12','אימוץ','Pollard','נגב וערבה',64,2021,'מסלול בערוץ נחל ובמדרונות סלעיים.','','כן','31.25, 34.8; 31.2515, 34.7995; 31.253, 34.7974; 31.2545, 34.7969; 31.256, 34.7948; 31.2575, 34.7943; 31.259, 34.7922'],
+  ['DEMO-13','מסלול לדוגמה 13','אימוץ','Pollard','נגב וערבה',92,2020,'מסלול בערוץ נחל ובמדרונות סלעיים.','','כן','30.62, 34.82; 30.6184, 34.822; 30.6168, 34.8224; 30.6152, 34.8244; 30.6136, 34.8248; 30.612, 34.8268; 30.6104, 34.8272; 30.6088, 34.8292']
+];
+
+// Earlier tab for assigning mentors to routes (until version 7); update() moves its "yes" rows to MENTOR_ROUTES and hides it
 var ASSIGN_TAB = 'שיוך חונכים';
 var A_CODE = 'קוד מסלול', A_OK = 'אישור החונך';
-var A_HEAD = [A_CODE, 'שם המסלול', 'שם החונך', A_OK, 'הערות'];
-var A_OPTIONS = ['ממתין', 'כן', 'לא'];
 var TOWN_HELP = 'כדי להציע לך מסלולים באזורך. תמיד נבקש את אישורך לפני שנשייך אליך מסלול.';
 var M_STATUSES = ['חדש', 'אושר', 'לא אושר', 'לא פעיל'];
 
@@ -109,8 +152,9 @@ function setup() {
 
   // 3. Trigger
   ScriptApp.newTrigger('onRequest').forSpreadsheet(ss).onFormSubmit().create();
-  addAssignTab(ss);
   setupMentors();
+  addMentorRoutes(ss);
+  addPlacesTab(ss);
 }
 
 /**
@@ -140,26 +184,10 @@ function setMentorPaths(form) {
   more.setChoices([more.createChoice(MORE_YES, page2), more.createChoice(MORE_NO, SUBMIT)]);
 }
 
-/** Tab "mentor assignments": one row per route; the sample routes are filled in for testing. */
-function addAssignTab(ss) {
-  if (ss.getSheetByName(ASSIGN_TAB)) return;
-  var sheet = ss.insertSheet(ASSIGN_TAB, ss.getSheets().length);
-  var rows = [];
-  for (var i = 1; i <= 13; i++) rows.push(['DEMO-' + i, 'מסלול לדוגמה ' + i, '', '', '']);
-  sheet.getRange(1, 1, 1, A_HEAD.length).setValues([A_HEAD]).setFontWeight('bold');
-  sheet.getRange(2, 1, 500, 1).setNumberFormat('@'); // text, so that a code such as 12-3 does not become a date
-  sheet.getRange(2, 1, rows.length, A_HEAD.length).setValues(rows);
-  sheet.getRange(2, A_HEAD.indexOf(A_OK) + 1, 500, 1)
-    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(A_OPTIONS, true).build());
-  sheet.setFrozenRows(1);
-  sheet.setRightToLeft(true);
-}
-
 /** Brings an earlier setup up to date. Safe to run again. */
 function update() {
   var props = PropertiesService.getScriptProperties();
   var ss = SpreadsheetApp.openById(props.getProperty('requests'));
-  addAssignTab(ss);
   if (EMAILS) props.setProperty('emails', EMAILS);
 
   // Route form: the type is no longer asked, and the mentor question now leads to the mentor sign-up questions.
@@ -179,6 +207,10 @@ function update() {
   hideColumn(req, OLD_MENTOR_Q);
   hideColumn(req, OLD_AREAS_Q);
   hideColumn(men, OLD_AREAS_Q);
+
+  // Mentors' routes are now written in the mentors tab, and the places tab shows them
+  addMentorRoutes(ss);
+  addPlacesTab(ss);
 
   // Mentor form: new text, no region question
   var form = FormApp.openByUrl(men.getFormUrl());
@@ -203,6 +235,64 @@ function update() {
     if (f.getId() !== props.getProperty('form')) { f.setName('למחיקה - ' + ROUTE_FORM_TITLE); marked++; }
   }
   console.log('UPDATE OK. Old forms marked for deletion: ' + marked);
+}
+
+/** Column MENTOR_ROUTES in the mentors tab; moves the agreed rows of the old assignment tab into it, once. */
+function addMentorRoutes(ss) {
+  var men = tabById(ss, PropertiesService.getScriptProperties().getProperty('mentorsTab'));
+  var heads = men.getRange(1, 1, 1, men.getLastColumn()).getValues()[0];
+  if (heads.indexOf(MENTOR_ROUTES) >= 0) return;
+  var c = men.getLastColumn() + 1;
+  men.getRange(1, c).setValue(MENTOR_ROUTES).setFontWeight('bold')
+    .setNote('קודים מגיליון "' + PLACES_TAB + '", מופרדים בפסיקים, למשל: DEMO-4, SITE-2. רק אחרי שהחונך הסכים.');
+  var old = ss.getSheetByName(ASSIGN_TAB);
+  if (!old) return;
+  var cName = col(men, M.name) - 1, names = men.getDataRange().getValues();
+  var cCode = col(old, A_CODE) - 1, cWho = col(old, 'שם החונך') - 1, cOk = col(old, A_OK) - 1;
+  old.getDataRange().getValues().slice(1).forEach(function (a) {
+    if (a[cOk] !== 'כן') return;
+    for (var i = 1; i < names.length; i++) {
+      if (String(names[i][cName]).trim() !== String(a[cWho]).trim()) continue;
+      var cell = men.getRange(i + 1, c), now = String(cell.getValue());
+      cell.setValue((now ? now + ', ' : '') + String(a[cCode]).trim());
+      return;
+    }
+    console.log('Mentor not found in the mentors tab, route not moved: ' + a[cWho] + ' ' + a[cCode]);
+  });
+  old.hideSheet();
+}
+
+/** Tab of sites and routes, with sample rows; the two mentor columns fill themselves from the mentors tab. */
+function addPlacesTab(ss) {
+  if (ss.getSheetByName(PLACES_TAB)) return;
+  var men = tabById(ss, PropertiesService.getScriptProperties().getProperty('mentorsTab'));
+  var sheet = ss.insertSheet(PLACES_TAB, 0);
+  var w = P_HEAD.length, n = SAMPLE_PLACES.length;
+  sheet.getRange(1, 1, 1, w).setValues([P_HEAD]).setFontWeight('bold');
+  sheet.getRange(2, 1, 1000, 1).setNumberFormat('@'); // a code such as 12-3 stays text
+  sheet.getRange(2, 1, n, 11).setValues(SAMPLE_PLACES);
+  Object.keys(P_LISTS).forEach(function (h) {
+    sheet.getRange(2, P_HEAD.indexOf(h) + 1, 1000, 1)
+      .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(P_LISTS[h], true).build());
+  });
+  sheet.getRange(1, P_HEAD.indexOf('מיקום') + 1).setNote('אתר: נקודה אחת "קו רוחב, קו אורך". מסלול: נקודות לפי סדר ההליכה, מופרדות ב-";". הנקודה הראשונה היא ההתחלה.');
+  // One formula in the header cell fills the whole column: approved mentors whose codes include this row's code
+  var tab = "'" + men.getName() + "'!", L = function (t) { return tab + letter(col(men, t)) + '2:' + letter(col(men, t)); };
+  function mentorCol(head, field) {
+    return '={"' + head + '"; MAP(A2:A, LAMBDA(c, IF(c="", "", IFERROR(TEXTJOIN(", ", TRUE, FILTER(' + L(field) + ', ' +
+      L(COL_STATUS) + '="' + M_STATUSES[1] + '", ISNUMBER(SEARCH(","&c&",", ","&SUBSTITUTE(' + L(MENTOR_ROUTES) + ', " ", "")&",")))), ""))))}';
+  }
+  sheet.getRange(1, P_HEAD.indexOf('שם החונך (אוטומטי)') + 1).setFormula(mentorCol('שם החונך (אוטומטי)', M.name));
+  sheet.getRange(1, P_HEAD.indexOf('טלפון החונך (אוטומטי)') + 1).setFormula(mentorCol('טלפון החונך (אוטומטי)', M.phone));
+  sheet.setFrozenRows(1);
+  sheet.setRightToLeft(true);
+}
+
+/** Column letter from its number (1 = A). */
+function letter(n) {
+  var s = '';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
+  return s;
 }
 
 /** Hides the column of a question that is no longer asked; its old answers stay. */
@@ -230,10 +320,13 @@ function routeStatus() {
     var parts = String(r[cRoute]).split('|'); // "code | name", as filled in by the map
     if (r[cType] === T_ADOPT && r[cStatus] === APPROVED && parts.length === 2) add(adopted, parts[0]);
   });
-  var assign = ss.getSheetByName(ASSIGN_TAB);
-  if (assign) {
-    var cCode = col(assign, A_CODE) - 1, cOk = col(assign, A_OK) - 1;
-    assign.getDataRange().getValues().slice(1).forEach(function (r) { if (r[cOk] === 'כן') add(mentors, r[cCode]); });
+  var men = tabById(ss, props.getProperty('mentorsTab'));
+  var heads = men.getRange(1, 1, 1, men.getLastColumn()).getValues()[0];
+  if (heads.indexOf(MENTOR_ROUTES) >= 0) { // approved mentors only
+    var cMs = col(men, COL_STATUS) - 1, cMr = col(men, MENTOR_ROUTES) - 1;
+    men.getDataRange().getValues().slice(1).forEach(function (r) {
+      if (r[cMs] === M_STATUSES[1]) String(r[cMr]).split(',').forEach(function (c) { if (c.trim()) add(mentors, c); });
+    });
   }
   return { adopted: Object.keys(adopted), mentors: Object.keys(mentors) };
 }
