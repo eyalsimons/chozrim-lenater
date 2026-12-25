@@ -167,7 +167,7 @@ function addMentorQuestions(form) {
   form.addParagraphTextItem().setTitle(M.reason);
   form.addMultipleChoiceItem().setTitle(MORE);
   form.addPageBreakItem().setTitle(PAGE2);
-  form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
+  form.addTextItem().setTitle(M.town).setRequired(false).setHelpText(TOWN_HELP);
   setMentorPaths(form);
 }
 
@@ -200,6 +200,7 @@ function update() {
   });
   if (titles.indexOf(Q.mentor) < 0) addMentorQuestions(rf);
   else setMentorPaths(rf);
+  rf.getItems().forEach(function (it) { if (it.getTitle() === M.town) it.asTextItem().setRequired(false); }); // optional: we talk with every mentor anyway
   var req = tabById(ss, props.getProperty('requestsTab'));
   var heads = req.getRange(1, 1, 1, req.getLastColumn()).getValues()[0];
   if (heads.indexOf(COL_TYPE) < 0) req.getRange(1, req.getLastColumn() + 1).setValue(COL_TYPE).setFontWeight('bold');
@@ -217,7 +218,7 @@ function update() {
   form.setDescription(MENTOR_FORM_TEXT);
   form.getItems().forEach(function (it) {
     if (it.getTitle() === OLD_AREAS_Q) form.deleteItem(it);
-    else if (it.getTitle() === M.town) it.setHelpText(TOWN_HELP);
+    else if (it.getTitle() === M.town) it.asTextItem().setRequired(false).setHelpText(TOWN_HELP);
   });
   [rf, form].forEach(function (f) {
     f.getItems().forEach(function (it) { if (it.getTitle() === Q.phone) it.asTextItem().setValidation(phoneRule()); });
@@ -353,7 +354,7 @@ function setupMentors() {
   form.addTextItem().setTitle(M.name).setRequired(true);
   form.addTextItem().setTitle(M.phone).setRequired(true).setValidation(phoneRule());
   addEmailItem(form, M.email);
-  form.addTextItem().setTitle(M.town).setRequired(true).setHelpText(TOWN_HELP);
+  form.addTextItem().setTitle(M.town).setRequired(false).setHelpText(TOWN_HELP);
   form.addParagraphTextItem().setTitle(M.reason);
 
   var known = formTabs(ss).map(function (s) { return s.getSheetId(); });
