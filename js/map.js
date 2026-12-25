@@ -242,7 +242,8 @@
       '<button type="button" class="near" id="near" aria-pressed="' + nearOn + '">' + ICON_LOC + 'קרוב אליי</button></div>' +
       '<div class="chips" role="group" aria-label="סינון לפי אזור">' +
       '<button type="button" class="chip" data-r="all" aria-pressed="' + (listRegion === 'all') + '">הכל</button>' +
-      Object.keys(REGIONS).map(function (k) {
+      // Only regions that have sites (or routes) in this mode: a new, still empty region in the Sheet gets no chip
+      Object.keys(REGIONS).filter(function (k) { return a.some(function (o) { return o.r === k; }); }).map(function (k) {
         return '<button type="button" class="chip" data-r="' + k + '" aria-pressed="' + (listRegion === k) + '">' + REGIONS[k].name + '</button>';
       }).join('') + '</div>' +
       (listNote ? '<p class="list-note">' + listNote + '</p>' : '');

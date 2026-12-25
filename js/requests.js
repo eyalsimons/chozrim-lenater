@@ -51,7 +51,10 @@ var STATUS_URL = 'https://script.google.com/macros/s/AKfycbyy31POGitaw3fAniu4LQ9
   // Regions from the Sheet, in its order. The region's name is also its key, so REGIONS[x].name stays as in map.js
   function regions(names) {
     Object.keys(REGIONS).forEach(function (k) { delete REGIONS[k]; });
-    names.forEach(function (n) { REGIONS[n] = { name: esc(n) }; });
+    names.forEach(function (n) {
+      n = String(n).replace(/[<>"'&]/g, '').trim(); // the name is also used inside HTML attributes
+      if (n) REGIONS[n] = { name: n };
+    });
   }
 
   // Rows of the Sheet -> sites and routes; a row that cannot be drawn is skipped (and logged)
@@ -59,6 +62,7 @@ var STATUS_URL = 'https://script.google.com/macros/s/AKfycbyy31POGitaw3fAniu4LQ9
     var sites = [], routes = [];
     rows.forEach(function (p) {
       var ll = point(p.lat, p.lon);
+      p.region = String(p.region || '').replace(/[<>"'&]/g, '').trim(); // same cleaning as the region names
       if (!REGIONS[p.region] || !ll) { console.warn('Row not shown on the map (region or lat/lon):', p.code); return; }
       var o = { code: p.code, name: esc(p.name), r: p.region, desc: esc(p.desc), access: esc(p.access), method: p.method };
       if (p.protocol === 'אימוץ') { o.pts = [ll]; routes.push(o); } else { o.ll = ll; sites.push(o); }
