@@ -54,6 +54,8 @@
   function siteName(i) { return SITES[i].name || 'אתר לדוגמה ' + (i + 1); }
   function routeName(i) { return ROUTES[i].name || 'מסלול לדוגמה ' + (i + 1); }
 
+  function accessTxt(o) { return o.access ? '<p class="desc"><b>הערות גישה:</b> ' + o.access + '</p>' : ''; }
+
   // Items of the current mode: pass-by sites or routes to adopt
   function arr() { return mode === 'pass' ? SITES : ROUTES; }
   function nameOf(i) { return mode === 'pass' ? siteName(i) : routeName(i); }
@@ -107,7 +109,7 @@
     body.innerHTML =
       '<h2>' + siteName(i) + '</h2>' +
       '<div class="meta-row"><p class="meta">' + REGIONS[s.r].name + '</p>' + onMapBtn() + '</div>' +
-      (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') +
+      (s.desc ? '<p class="desc">' + s.desc + '</p>' : '') + accessTxt(s) +
       '<p class="imp">האתר הזה נוטר בעבר. מה קורה בו היום? כל ספירה עוזרת לנו לגלות.</p>' +
       '<p class="lbl">ניווט לאתר</p>' + navLinks(s.ll) +
       '<a class="btn pri" target="_blank" rel="noopener" href="' + COUNT_APP_URL + '">כשמגיעים: פתיחת טופס הספירה</a>';
@@ -121,21 +123,22 @@
   function showRoute(i) {
     var r = ROUTES[i];
     var km = routeLength(r.pts) / 1000;
-    var tiles = '<div class="stats">' +
+    // Sections and length only for a route drawn as a line (the Sheet gives the start point only, for now)
+    var tiles = r.pts.length < 2 ? '' : '<div class="stats">' +
       '<div><b>' + (r.pts.length - 1) + '</b><span>קטעים</span></div>' +
       '<div><b>' + km.toFixed(1) + ' ק״מ</b><span>אורך</span></div>' +
       '</div>';
     var note = '<p class="note" id="form-note" hidden>קישור יוסף בעתיד</p>';
     var html =
-      '<div class="tags"><span class="tag">מסלול Pollard</span>' +
+      '<div class="tags"><span class="tag">' + (r.method === '15 דקות' ? 'ספירת 15 דקות' : 'מסלול Pollard') + '</span>' +
       (r.adopted ? '<span class="tag done">✓ מסלול אומץ</span>'
         : (r.mentor ? '<span class="tag m">אפשר לבקש חונך במסלול זה</span>' : '')) + '</div>' +
       '<h2>' + routeName(i) + '</h2>' +
       '<div class="meta-row"><p class="meta">' + REGIONS[r.r].name + '</p>' + onMapBtn() + '</div>' +
-      (r.desc ? '<p class="desc">' + r.desc + '</p>' : '');
+      (r.desc ? '<p class="desc">' + r.desc + '</p>' : '') + accessTxt(r);
     if (r.adopted) {
       html +=
-        '<p class="imp"><b>' + r.years + ' שנות נתונים</b>, והמסלול כבר אומץ להמשך הניטור. אפשר להצטרף ולחלוק אותו, או לבחור מסלול אחר.</p>' +
+        '<p class="imp">המסלול כבר אומץ להמשך הניטור. אפשר להצטרף ולחלוק אותו, או לבחור מסלול אחר.</p>' +
         tiles +
         '<div class="share">' +
           '<button type="button" class="btn pri" id="form-btn">אני רוצה לחלוק את המסלול</button>' +
@@ -148,7 +151,7 @@
         '<button type="button" class="btn wide" id="other-btn">לבחור מסלול אחר</button>';
     } else {
       html +=
-        '<p class="imp"><b>' + r.years + ' שנות נתונים</b> מחכות להמשך: עונה אחת שלך מחדשת את הרצף.</p>' +
+        '<p class="imp">עונה אחת שלך מחדשת את הרצף.</p>' +
         tiles +
         '<p class="lbl">ניווט לנקודת ההתחלה</p>' + navLinks(r.pts[0]) +
         '<button type="button" class="btn pri" id="form-btn">אני רוצה לאמץ את המסלול</button>' + note;
@@ -226,7 +229,7 @@
     return '<button type="button" class="row' + (i === sel ? ' sel' : '') + (o.adopted ? ' adopted' : '') + '" data-i="' + i + '"><span class="t"><b>' + nameOf(i) + '</b>' +
       (km != null ? '<span class="r">' + REGIONS[o.r].name + '</span>' : '') +
       (o.desc ? '<span class="d">' + o.desc + '</span>' : '') +
-      (mode === 'adopt' ? '<span class="y">' + o.years + ' שנות נתונים</span>' : '') + badge + '</span>' +
+      '' + badge + '</span>' +
       (km != null ? '<span class="km">' + fmtKm(km) + '</span>' : '') +
       '<span class="chev" aria-hidden="true">‹</span></button>';
   }
@@ -392,11 +395,15 @@
   document.getElementById('m-pass').onclick = function () { setMode('pass'); };
   document.getElementById('m-adopt').onclick = function () { setMode('adopt'); };
   map.on('zoomend', render);
-  // The status of routes arrived from the Sheet (js/requests.js): redraw without moving the list or losing the card
-  document.addEventListener('routes-changed', function (e) {
-    if (mode !== 'adopt') return;
+  // New answer from the Sheet (js/requests.js): sites, routes and their status. Redraw without moving the list;
+  // an open card stays open if its site or route is still there (it may have a new place in the list)
+  document.addEventListener('places-changed', function (e) {
     var y = listEl.scrollTop;
-    if (sel !== null && e.detail.indexOf(sel) >= 0) showItem(sel); else render();
+    if (sel !== null) {
+      var k = e.detail[mode === 'pass' ? 'sites' : 'routes'][sel];
+      if (k == null) close(); else { sel = k; showItem(sel); }
+    }
+    render();
     if (!listEl.hidden) { renderList(); listEl.scrollTop = y; }
   });
   setView('map');
