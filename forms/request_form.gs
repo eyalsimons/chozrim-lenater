@@ -333,10 +333,27 @@ function placesExtras(ss, sheet) {
   sheet.getRange(2, col(sheet, 'אזור'), 1000, 1)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(reg.getRange('A2:A'), true).build());
   var heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  addCheckColumn(ss, sheet, heads);
   Object.keys(P_NOTES).forEach(function (h) { // a header cell that holds a formula may show its result instead
     var i = heads.indexOf(h);
     if (i >= 0) sheet.getRange(1, i + 1).setNote(P_NOTES[h]);
   });
+}
+
+/** Last column "מופיע באתר? (אוטומטי)": for each row, "כן", or why the site skips it (same rules as publicPlaces and the map). */
+var CHECK_HEAD = 'מופיע באתר? (אוטומטי)';
+function addCheckColumn(ss, sheet, heads) {
+  if (heads.some(function (h) { return String(h).indexOf('מופיע באתר') >= 0; })) return;
+  var L = function (h) { var c = letter(col(sheet, h)); return c + '2:' + c; };
+  var reg = "'" + REGIONS_TAB + "'!A2:A";
+  var f = 'IF(code="", "", IF(show="לא", "לא: מוסתר", IF(NOT(REGEXMATCH(TO_TEXT(code), "^[A-Za-z0-9_.-]{1,20}$")), "לא: קוד לא תקין", ' +
+    'IF(COUNTIF(' + L('קוד') + ', code)>1, "לא: קוד כפול", IF(AND(prot<>"עוברים ומנטרים", prot<>"אימוץ"), "לא: חסר פרוטוקול", ' +
+    'IF(COUNTIF(' + reg + ', reg)=0, "לא: אזור לא ברשימה", IF(OR(NOT(ISNUMBER(lat)), NOT(ISNUMBER(lon))), "לא: lat או lon חסר או לא מספר", ' +
+    'IF(OR(lat<=29, lat>=34, lon<=33.5, lon>=36.5), "לא: lat או lon מחוץ לישראל (אולי הוחלפו?)", "כן"))))))))';
+  var c = sheet.getLastColumn() + 1;
+  sheet.getRange(1, c).setFormula('={"' + CHECK_HEAD + '"; MAP(' + [L('קוד'), L('פרוטוקול'), L('אזור'), L('להציג במפה?'), L('lat'), L('lon')].join(', ') +
+    ', LAMBDA(code, prot, reg, show, lat, lon, ' + f + '))}')
+    .setNote('מתמלא לבד. "כן": השורה מופיעה באתר. אחרת כתוב למה לא. לא לכתוב כאן.');
 }
 
 /** Column letter from its number (1 = A). */
@@ -393,7 +410,8 @@ function publicPlaces(ss) {
   var out = [];
   sheet.getDataRange().getValues().slice(1).forEach(function (r) {
     var code = String(r[c['קוד']]).trim();
-    if (!/^[\w.\-]{1,20}$/.test(code) || r[c['להציג במפה?']] === 'לא') return; // empty "show" counts as yes
+    if (!/^[\w.\-]{1,20}$/.test(code) || r[c['להציג במפה?']] === 'לא' || // empty "show" counts as yes
+      P_LISTS['פרוטוקול'].indexOf(String(r[c['פרוטוקול']]).trim()) < 0) return;
     function t(h, max) { return String(r[c[h]]).trim().slice(0, max || 500); }
     out.push({ code: code, name: t('שם', 120), protocol: t('פרוטוקול'), method: t('שיטת ניטור'), region: t('אזור'),
       desc: t('תיאור קצר'), access: t('הערות גישה'), lat: Number(r[c.lat]), lon: Number(r[c.lon]) });
