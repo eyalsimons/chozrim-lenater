@@ -547,7 +547,7 @@ function onRequest(e) {
   attempt('סטטוס', function () { markNew(sheet, row, statuses); });
 
   if (isMentorForm) {
-    subject = 'חונך חדש מבקש להצטרף: ' + val(M.town);
+    subject = 'חונך חדש מבקש להצטרף' + (val(M.town) ? ': ' + val(M.town) : ''); // the town is optional
     lines = Object.keys(M).map(function (k) { return line(M[k]); });
   } else {
     var wantsToMentor = val(Q.mentor) === BE;
